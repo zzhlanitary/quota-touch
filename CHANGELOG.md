@@ -5,6 +5,13 @@
 Version 0.3.0 is the first public release. Earlier versions were local builds.  
 0.3.0 是首个公开发布的版本，此前的版本均为本地构建。
 
+## [0.3.1] — 2026-12-14
+
+- Agent Touch Bar is now **QuotaTouch**. The repository, app, release archives and installation guides use the new name.
+  原 Agent Touch Bar 更名为 **QuotaTouch**，仓库、应用、发布包和安装指南同步更新。
+- The bundle identifier and single-instance lock are unchanged. Quit Agent Touch Bar before opening QuotaTouch.
+  应用标识和单实例锁保持不变。升级时请先退出 Agent Touch Bar，再打开 QuotaTouch。
+
 ## [0.3.0] — 2026-12-14
 
 - Added English and Simplified Chinese guides with Touch Bar screenshots and a MacBook Pro photo. Both privacy files ship in the app’s `Contents/Resources` folder.  

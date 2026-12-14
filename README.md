@@ -1,10 +1,10 @@
-# Agent Touch Bar
+# QuotaTouch
 
 English · [简体中文](README.zh-CN.md) · [Privacy](PRIVACY.md) · [Changelog](CHANGELOG.md)
 
 **Put your MacBook Pro’s Touch Bar back to work as a live AI quota dashboard.**
 
-Hitting a rate limit mid-flow is frustrating. **Agent Touch Bar** keeps your remaining **Codex** and **Google Antigravity** quotas right above your keyboard: glance down to see what’s left, or tap a service to check when each window resets.
+Hitting a rate limit mid-flow is frustrating. **QuotaTouch** keeps your remaining **Codex** and **Google Antigravity** quotas right above your keyboard: glance down to see what’s left, or tap a service to check when each window resets.
 
 <p align="center">
   <img src="docs/macbook-pro-touch-bar.jpg" width="640" alt="Photo of a MacBook Pro Touch Bar showing 95% remaining for Gemini, with 4 hours and 17 minutes until reset">
@@ -29,7 +29,7 @@ Hitting a rate limit mid-flow is frustrating. **Agent Touch Bar** keeps your rem
 
 ![Gemini has 95% of its weekly quota left and resets in 6 days and 22 hours, window 3 of 4](docs/antigravity-weekly.png)
 
-> Note: Version 0.3.0 uses Chinese labels on the Touch Bar and menu bar. See [Quick guide](#quick-guide) below for what each label means.
+> Note: Version 0.3.1 uses Chinese labels on the Touch Bar and menu bar. See [Quick guide](#quick-guide) below for what each label means.
 
 ## Get started in 3 steps
 
@@ -38,7 +38,7 @@ Hitting a rate limit mid-flow is frustrating. **Agent Touch Bar** keeps your rem
 1. **Sign in to the services you use**
    Sign in normally—Codex uses the ChatGPT login available to CodexBarCLI, and Antigravity works best with its desktop app open and signed in. Both services are checked independently, so using just one works fine too.
 2. **Download and install**
-   Download [`AgentTouchBar-0.3.0-universal.zip`](https://github.com/zzhlanitary/agent-touchbar/releases/download/v0.3.0/AgentTouchBar-0.3.0-universal.zip) from the [v0.3.0 release](https://github.com/zzhlanitary/agent-touchbar/releases/tag/v0.3.0). Quit any previous version, unzip the archive and drag `AgentTouchBar.app` into **Applications**.
+   Download [`QuotaTouch-0.3.1-universal.zip`](https://github.com/zzhlanitary/quota-touch/releases/download/v0.3.1/QuotaTouch-0.3.1-universal.zip) from the [v0.3.1 release](https://github.com/zzhlanitary/quota-touch/releases/tag/v0.3.1). Quit any previous version, unzip the archive and drag `QuotaTouch.app` into **Applications**. If you’re upgrading from Agent Touch Bar, remove the old `AgentTouchBar.app` after installing QuotaTouch.
 3. **Launch**
    Open the app—the quota strip appears on your Touch Bar and a gauge icon shows up in the menu bar (where you can always see every window and its local reset time). It does not add a login item.
 
@@ -49,13 +49,13 @@ Hitting a rate limit mid-flow is frustrating. **Agent Touch Bar** keeps your rem
   1. **System Settings**: Try opening the app once, dismiss the alert, then open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**.
   2. **Terminal one-liner** (if macOS doesn’t show the *Open Anyway* button): After moving the app to Applications, run:
      ```sh
-     xattr -dr com.apple.quarantine /Applications/AgentTouchBar.app
+     xattr -dr com.apple.quarantine /Applications/QuotaTouch.app
      ```
   3. **Build locally**: Prefer building it yourself? Follow [Build from source](#build-from-source) below—local builds aren’t quarantined by macOS.
-- **Optional SHA-256 check**: Put `AgentTouchBar-0.3.0-universal.zip` and `AgentTouchBar-0.3.0-SHA256SUMS.txt` in the same folder and compare the printed digest with the `universal.zip` entry:
+- **Optional SHA-256 check**: Put `QuotaTouch-0.3.1-universal.zip` and `QuotaTouch-0.3.1-SHA256SUMS.txt` in the same folder and compare the printed digest with the `universal.zip` entry:
 
   ```sh
-  shasum -a 256 AgentTouchBar-0.3.0-universal.zip
+  shasum -a 256 QuotaTouch-0.3.1-universal.zip
   ```
 
 </details>
@@ -75,7 +75,7 @@ Hitting a rate limit mid-flow is frustrating. **Agent Touch Bar** keeps your rem
 - The home strip is colored by each service’s lowest known window (**≤ 25% orange**, **≤ 10% red**); details follow the selected window.
 - Checks run every 60 seconds and pause automatically when locked, asleep, display-off, or switched away. Four seconds after resuming (giving Wi-Fi time to settle), it refreshes—and retries failed network checks once 12 seconds later.
 - Stale readings show a **过期** prefix (for example after a failed check, a delayed timestamp, or a passed reset time), while keeping orange/red low-quota colors visible.
-- **收起 (Hide)** keeps background checks running. Choose **退出 Agent Touch Bar** in the menu bar to stop everything and quit.
+- **收起 (Hide)** keeps background checks running. Choose **退出 QuotaTouch** in the menu bar to stop everything and quit.
 
 ## Troubleshooting
 
@@ -86,7 +86,7 @@ Hitting a rate limit mid-flow is frustrating. **Agent Touch Bar** keeps your rem
 - **Numbers don’t match your expected account?**
   Check which account CodexBarCLI is reading. If multiple accounts are returned for the same provider, the app refuses to guess—you can inspect the rules in [Sources/Quota.swift](Sources/Quota.swift).
 - **How do I uninstall?**
-  Quit from the menu bar and delete `AgentTouchBar.app`. Uninstalling does not sign you out of Codex or Antigravity or remove your existing provider configs (see [Privacy](PRIVACY.md) for the lock file path).
+  Quit from the menu bar and delete `QuotaTouch.app`. Uninstalling does not sign you out of Codex or Antigravity or remove your existing provider configs (see [Privacy](PRIVACY.md) for the lock file path).
 
 ## Build from source
 
@@ -94,7 +94,7 @@ Requires macOS with Swift 6 (Xcode or Command Line Tools). Quit any running copy
 
 ```sh
 bash build.sh
-open dist/AgentTouchBar.app
+open dist/QuotaTouch.app
 ```
 
 <details>
@@ -111,7 +111,7 @@ open dist/AgentTouchBar.app
   build/layout-test
   ```
 
-- **Physical Touch Bar self-check**: Quit the regular app and run `dist/AgentTouchBar.app/Contents/MacOS/AgentTouchBar --check` (queries real accounts and prints quota/display info—review before sharing).
+- **Physical Touch Bar self-check**: Quit the regular app and run `dist/QuotaTouch.app/Contents/MacOS/QuotaTouch --check` (queries real accounts and prints quota/display info—review before sharing).
 - **Local release packaging** (after a Universal 2 build):
 
   ```sh
@@ -119,7 +119,7 @@ open dist/AgentTouchBar.app
   bash scripts/package.sh
   ```
 
-- **GitHub Actions**: [.github/workflows/build.yml](.github/workflows/build.yml) runs on branch pushes, pull requests, `v*` tags (matching `Info.plist`, e.g. `v0.3.0`), and manual dispatch with no provider logins needed. Download the **Universal2** artifact from the run summary for the app ZIP, source ZIP, and checksums.
+- **GitHub Actions**: [.github/workflows/build.yml](.github/workflows/build.yml) runs on branch pushes, pull requests, `v*` tags (matching `Info.plist`, e.g. `v0.3.1`), and manual dispatch with no provider logins needed. Download the **Universal2** artifact from the run summary for the app ZIP, source ZIP, and checksums.
 
 </details>
 

@@ -1,5 +1,6 @@
 import AppKit
 
+// Keep the original Touch Bar identifiers across the QuotaTouch rename.
 private let prefix = "org.agenttouchbar.quota."
 private let showNotification = Notification.Name(prefix + "show")
 private let diagnostic = CommandLine.arguments.contains("--check")
@@ -31,15 +32,15 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         status.menu = menu
-        let symbol = NSImage(systemSymbolName: "gauge.with.dots.needle.67percent", accessibilityDescription: "Agent Touch Bar")
+        let symbol = NSImage(systemSymbolName: "gauge.with.dots.needle.67percent", accessibilityDescription: "QuotaTouch")
         if let symbol {
             status.button?.image = symbol
             tray.view = NSButton(image: symbol, target: self, action: #selector(show))
         } else {
-            status.button?.title = "AQ"
-            tray.view = NSButton(title: "AQ", target: self, action: #selector(show))
+            status.button?.title = "QT"
+            tray.view = NSButton(title: "QT", target: self, action: #selector(show))
         }
-        status.button?.toolTip = "Agent Touch Bar · 剩余额度"
+        status.button?.toolTip = "QuotaTouch · 剩余额度"
         func item(_ name: String, _ button: NSButton, _ width: CGFloat, _ action: Selector) -> NSCustomTouchBarItem {
             let item = NSCustomTouchBarItem(identifier: .init(prefix + name))
             button.target = self
@@ -280,7 +281,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add("显示额度栏", #selector(show), "s")
         add("收起额度栏", #selector(hide))
         add("立即刷新", #selector(refresh), "r")
-        add("退出 Agent Touch Bar", #selector(quit), "q")
+        add("退出 QuotaTouch", #selector(quit), "q")
     }
 
     @objc func quit() { NSApp.terminate(nil) }
@@ -324,12 +325,13 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
 // Acquire ownership before creating the status item, registering with the
 // Control Strip or launching a helper. --check observes the same lock.
+// Share the lock with Agent Touch Bar so old and new builds cannot run together.
 let lockDirectory = FileManager.default.homeDirectoryForCurrentUser
     .appendingPathComponent("Library/Application Support/AgentTouchBar", isDirectory: true)
 do {
     guard let owner = try InstanceLock(directory: lockDirectory) else {
         if diagnostic {
-            print("请先退出已运行的 Agent Touch Bar，再执行自检。")
+            print("请先退出已运行的 QuotaTouch，再执行自检。")
             exit(1)
         }
         DistributedNotificationCenter.default().postNotificationName(
@@ -342,6 +344,6 @@ do {
     app.delegate = controller
     withExtendedLifetime((owner, controller)) { app.run() }
 } catch {
-    NSLog("无法取得 Agent Touch Bar 实例锁，已停止启动。")
+    NSLog("无法取得 QuotaTouch 实例锁，已停止启动。")
     exit(1)
 }

@@ -3,11 +3,11 @@
 
 // Undocumented macOS interfaces, also used by the MIT-licensed MTMR project.
 // Loaded at runtime so unsupported OS versions fail without crashing at startup.
-@interface NSTouchBarItem (AgentTouchBarPrivate)
+@interface NSTouchBarItem (QuotaTouchPrivate)
 + (void)addSystemTrayItem:(NSTouchBarItem *)item;
 + (void)removeSystemTrayItem:(NSTouchBarItem *)item;
 @end
-@interface NSTouchBar (AgentTouchBarPrivate)
+@interface NSTouchBar (QuotaTouchPrivate)
 + (void)presentSystemModalTouchBar:(NSTouchBar *)bar systemTrayItemIdentifier:(NSString *)identifier;
 + (void)dismissSystemModalTouchBar:(NSTouchBar *)bar;
 @end

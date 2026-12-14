@@ -1,5 +1,5 @@
 #!/bin/bash
-# Optional argument is a full Git ref, e.g. refs/tags/v0.3.0.
+# Optional argument is a full Git ref, e.g. refs/tags/v0.3.1.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 plutil -lint Info.plist
@@ -13,7 +13,7 @@ if [[ "${1:-}" == refs/tags/* && "$1" != "refs/tags/v$version" ]]; then
     exit 1
 fi
 for readme in README.md README.zh-CN.md; do
-    grep -Fq "AgentTouchBar-$version-universal.zip" "$readme" || {
+    grep -Fq "QuotaTouch-$version-universal.zip" "$readme" || {
         echo "Update the package name in $readme for $version" >&2
         exit 1
     }

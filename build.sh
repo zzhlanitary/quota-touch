@@ -20,7 +20,7 @@ done
 # Build outside the installed bundle so an unsuccessful build leaves it usable.
 stage="$(mktemp -d "$PWD/build/stage.XXXXXXXX")"
 trap 'rm -rf "$stage"' EXIT
-app="$stage/AgentTouchBar.app"
+app="$stage/QuotaTouch.app"
 contents="$app/Contents"
 mkdir -p "$contents"/{Resources,MacOS,Helpers}
 cp Info.plist "$contents/"
@@ -52,7 +52,7 @@ for arch in "${archs[@]}"; do
     target="$arch-apple-macosx$minimum"
     xcrun clang -target "$target" -isysroot "$sdk" -fobjc-arc -c Sources/TouchBarBridge.m -o "$slice/bridge.o"
     "${swift[@]}" -target "$target" -sdk "$sdk" -import-objc-header Sources/TouchBarBridge.h \
-        Sources/*.swift "$slice/bridge.o" -framework AppKit -o "$slice/AgentTouchBar"
+        Sources/*.swift "$slice/bridge.o" -framework AppKit -o "$slice/QuotaTouch"
 done
 
 first_arch="${archs[0]}"
@@ -62,7 +62,7 @@ if [[ "${#archs[@]}" -gt 1 ]] && ! cmp -s "$stage/x86_64/THIRD_PARTY_NOTICES" "$
 fi
 
 # Sign the nested code first. Changing Mach-O slices invalidates old signatures.
-for path in Helpers/CodexBarCLI MacOS/AgentTouchBar; do
+for path in Helpers/CodexBarCLI MacOS/QuotaTouch; do
     binary="${path##*/}"
     if [[ "${#archs[@]}" -gt 1 ]]; then
         xcrun lipo -create "$stage/x86_64/$binary" "$stage/arm64/$binary" -output "$contents/$path"
@@ -83,12 +83,12 @@ if [[ "${#archs[@]}" -eq 1 ]]; then
 fi
 
 if [[ "$stage_only" == true ]]; then
-    output="$(mktemp -d "$PWD/build/verified.XXXXXXXX")/AgentTouchBar.app"
+    output="$(mktemp -d "$PWD/build/verified.XXXXXXXX")/QuotaTouch.app"
     mv "$app" "$output"
     echo "Verified $output ($label)"
 else
     # Swap complete bundles on the same volume. A failed swap leaves the old app intact.
-    if [[ -d dist/AgentTouchBar.app ]]; then
+    if [[ -d dist/QuotaTouch.app ]]; then
         xcrun clang -x c -o "$stage/swap" - <<'C'
 #include <stdio.h>
 int main(int argc, char **argv) {
@@ -98,10 +98,10 @@ int main(int argc, char **argv) {
     return 1;
 }
 C
-        "$stage/swap" "$app" dist/AgentTouchBar.app
+        "$stage/swap" "$app" dist/QuotaTouch.app
     else
-        mv "$app" dist/AgentTouchBar.app
+        mv "$app" dist/QuotaTouch.app
     fi
-    codesign --verify --deep --strict --all-architectures dist/AgentTouchBar.app
-    echo "Built dist/AgentTouchBar.app ($label)"
+    codesign --verify --deep --strict --all-architectures dist/QuotaTouch.app
+    echo "Built dist/QuotaTouch.app ($label)"
 fi

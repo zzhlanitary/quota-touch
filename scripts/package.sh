@@ -4,21 +4,21 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export LC_ALL=C
 bash scripts/check-version.sh
-app=dist/AgentTouchBar.app
+app=dist/QuotaTouch.app
 version="$(plutil -extract CFBundleShortVersionString raw Info.plist)"
-base="AgentTouchBar-$version"
+base="QuotaTouch-$version"
 test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$version"
 for doc in PRIVACY.md PRIVACY.zh-CN.md; do
     cmp "$doc" "$app/Contents/Resources/$doc" || { echo "Rebuild to include $doc" >&2; exit 1; }
 done
 codesign --verify --deep --strict --all-architectures "$app"
-for file in MacOS/AgentTouchBar Helpers/CodexBarCLI; do
+for file in MacOS/QuotaTouch Helpers/CodexBarCLI; do
     xcrun lipo "$app/Contents/$file" -verify_arch arm64 x86_64
 done
 mkdir -p build
 stage="$(mktemp -d "$PWD/build/package.XXXXXXXX")"
 trap 'rm -rf "$stage"' EXIT
-src="$stage/agent-touchbar"
+src="$stage/quota-touch"
 mkdir -p "$src"/{Sources,scripts,tests,docs,.github/workflows}
 cp LICENSE NOTICES README.md README.zh-CN.md PRIVACY.md PRIVACY.zh-CN.md CHANGELOG.md Info.plist build.sh .gitignore "$src/"
 cp .github/workflows/build.yml "$src/.github/workflows/"
@@ -29,7 +29,7 @@ cp scripts/*.sh "$src/scripts/"
 ditto -c -k --norsrc --noextattr --keepParent "$src" "$stage/$base-source.zip"
 ditto -c -k --norsrc --noextattr --keepParent "$app" "$stage/$base-universal.zip"
 ditto -x -k "$stage/$base-universal.zip" "$stage/unpacked"
-codesign --verify --deep --strict --all-architectures "$stage/unpacked/AgentTouchBar.app"
+codesign --verify --deep --strict --all-architectures "$stage/unpacked/QuotaTouch.app"
 unzip -tq "$stage/$base-source.zip"
 release="$PWD/dist"
 cd "$stage"
