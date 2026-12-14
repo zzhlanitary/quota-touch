@@ -5,6 +5,15 @@
 Version 0.3.0 is the first public release. Earlier versions were local builds.  
 0.3.0 是首个公开发布的版本，此前的版本均为本地构建。
 
+## [0.3.2] — 2026-12-14
+
+- Added a custom macOS app icon (`AppIcon.icns`) generated directly from pure CoreGraphics vector code at build time (`scripts/make-icon.sh`), with zero external asset dependencies.  
+  新增自定义 macOS 应用图标（`AppIcon.icns`），构建时通过纯 CoreGraphics 矢量代码生成（`scripts/make-icon.sh`），零外部素材依赖。
+- Added automatic English / Simplified Chinese UI localization following macOS system language, plus a live **Language / 语言** switcher in the menu bar (`System Default` / `简体中文` / `English`) and `--lang` CLI override.  
+  新增中英双语自动适配（跟随 macOS 系统语言），支持在菜单栏「语言 / Language」实时切换（跟随系统 / 简体中文 / English）以及 `--lang` 命令行参数。
+- Updated the English README to match the native English UI labels and added bilingual localization tests.  
+  同步更新英文 README 为全英文界面说明，并补充双语格式化与语言解析单元测试。
+
 ## [0.3.1] — 2026-12-14
 
 - Agent Touch Bar is now **QuotaTouch**. The repository, app, release archives and installation guides use the new name.

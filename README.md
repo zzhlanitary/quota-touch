@@ -39,7 +39,7 @@ Hitting a rate limit mid-flow is frustrating. **QuotaTouch** keeps your remainin
 1. **Sign in to the services you use**
    Sign in normally—Codex uses the ChatGPT login available to CodexBarCLI, and Antigravity works best with its desktop app open and signed in. Both services are checked independently, so using just one works fine too.
 2. **Download and install**
-   Download [`QuotaTouch-0.3.1-universal.zip`](https://github.com/zzhlanitary/quota-touch/releases/download/v0.3.1/QuotaTouch-0.3.1-universal.zip) from the [v0.3.1 release](https://github.com/zzhlanitary/quota-touch/releases/tag/v0.3.1). Quit any previous version, unzip the archive and drag `QuotaTouch.app` into **Applications**. If you’re upgrading from Agent Touch Bar, remove the old `AgentTouchBar.app` after installing QuotaTouch.
+   Download [`QuotaTouch-0.3.2-universal.zip`](https://github.com/zzhlanitary/quota-touch/releases/download/v0.3.2/QuotaTouch-0.3.2-universal.zip) from the [v0.3.2 release](https://github.com/zzhlanitary/quota-touch/releases/tag/v0.3.2). Quit any previous version, unzip the archive and drag `QuotaTouch.app` into **Applications**. If you’re upgrading from Agent Touch Bar, remove the old `AgentTouchBar.app` after installing QuotaTouch.
 3. **Launch**
    Open the app—the quota strip appears on your Touch Bar and a gauge icon shows up in the menu bar (where you can always see every window and its local reset time). It does not add a login item.
 
@@ -53,10 +53,10 @@ Hitting a rate limit mid-flow is frustrating. **QuotaTouch** keeps your remainin
      xattr -dr com.apple.quarantine /Applications/QuotaTouch.app
      ```
   3. **Build locally**: Prefer building it yourself? Follow [Build from source](#build-from-source) below—local builds aren’t quarantined by macOS.
-- **Optional SHA-256 check**: Put `QuotaTouch-0.3.1-universal.zip` and `QuotaTouch-0.3.1-SHA256SUMS.txt` in the same folder and compare the printed digest with the `universal.zip` entry:
+- **Optional SHA-256 check**: Put `QuotaTouch-0.3.2-universal.zip` and `QuotaTouch-0.3.2-SHA256SUMS.txt` in the same folder and compare the printed digest with the `universal.zip` entry:
 
   ```sh
-  shasum -a 256 QuotaTouch-0.3.1-universal.zip
+  shasum -a 256 QuotaTouch-0.3.2-universal.zip
   ```
 
 </details>
@@ -120,7 +120,7 @@ open dist/QuotaTouch.app
   bash scripts/package.sh
   ```
 
-- **GitHub Actions**: [.github/workflows/build.yml](.github/workflows/build.yml) runs on branch pushes, pull requests, `v*` tags (matching `Info.plist`, e.g. `v0.3.1`), and manual dispatch with no provider logins needed. Download the **Universal2** artifact from the run summary for the app ZIP, source ZIP, and checksums.
+- **GitHub Actions**: [.github/workflows/build.yml](.github/workflows/build.yml) runs on branch pushes, pull requests, `v*` tags (matching `Info.plist`, e.g. `v0.3.2`), and manual dispatch with no provider logins needed. Download the **Universal2** artifact from the run summary for the app ZIP, source ZIP, and checksums.
 
 </details>
 

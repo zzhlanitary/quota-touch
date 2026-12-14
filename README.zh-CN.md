@@ -37,7 +37,7 @@
 1. **确认账号已登录**
    平时怎么用就怎么登录：Codex 使用本机已登录的 ChatGPT 状态，Antigravity 首次使用建议先打开桌面端并登录。两家独立查询，只用其中一家也完全没问题。
 2. **下载并安装**
-   从 [v0.3.1 发布页](https://github.com/zzhlanitary/quota-touch/releases/tag/v0.3.1)下载 [`QuotaTouch-0.3.1-universal.zip`](https://github.com/zzhlanitary/quota-touch/releases/download/v0.3.1/QuotaTouch-0.3.1-universal.zip)。升级前请先退出旧版，解压后把 `QuotaTouch.app` 拖进「应用程序」。如果从 Agent Touch Bar 升级，安装完成后可移除旧的 `AgentTouchBar.app`。
+   从 [v0.3.2 发布页](https://github.com/zzhlanitary/quota-touch/releases/tag/v0.3.2)下载 [`QuotaTouch-0.3.2-universal.zip`](https://github.com/zzhlanitary/quota-touch/releases/download/v0.3.2/QuotaTouch-0.3.2-universal.zip)。升级前请先退出旧版，解压后把 `QuotaTouch.app` 拖进「应用程序」。如果从 Agent Touch Bar 升级，安装完成后可移除旧的 `AgentTouchBar.app`。
 3. **直接打开**
    启动后触控栏会自动显示额度，顶部菜单栏也会多出一个仪表盘图标（可随时看全部窗口与本地重置时间）。应用不会自动添加开机启动项。
 
@@ -51,10 +51,10 @@
      xattr -dr com.apple.quarantine /Applications/QuotaTouch.app
      ```
   3. **自行编译**：如果更放心自己构建，见下方[从源码本地构建](#开发与源码构建)，本地编译不会触发任何拦截。
-- **可选：校验 SHA-256**：将 `QuotaTouch-0.3.1-universal.zip` 与 `QuotaTouch-0.3.1-SHA256SUMS.txt` 放在同一目录后运行，核对其中 `universal.zip` 一行即可：
+- **可选：校验 SHA-256**：将 `QuotaTouch-0.3.2-universal.zip` 与 `QuotaTouch-0.3.2-SHA256SUMS.txt` 放在同一目录后运行，核对其中 `universal.zip` 一行即可：
 
   ```sh
-  shasum -a 256 QuotaTouch-0.3.1-universal.zip
+  shasum -a 256 QuotaTouch-0.3.2-universal.zip
   ```
 
 </details>
@@ -118,7 +118,7 @@ open dist/QuotaTouch.app
   bash scripts/package.sh
   ```
 
-- **GitHub Actions 自动构建**：[.github/workflows/build.yml](.github/workflows/build.yml) 支持分支推送、PR、`v*` 标签（需与 `Info.plist` 版本一致，如 `v0.3.1`）和手动触发，无需配置任何账号凭据；完成后可在运行摘要下载含 **Universal2** 的构建产物（含应用 ZIP、源码 ZIP 和校验文件）。
+- **GitHub Actions 自动构建**：[.github/workflows/build.yml](.github/workflows/build.yml) 支持分支推送、PR、`v*` 标签（需与 `Info.plist` 版本一致，如 `v0.3.2`）和手动触发，无需配置任何账号凭据；完成后可在运行摘要下载含 **Universal2** 的构建产物（含应用 ZIP、源码 ZIP 和校验文件）。
 
 </details>
 

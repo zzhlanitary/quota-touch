@@ -1,7 +1,7 @@
 # Privacy in QuotaTouch
 
 English · [简体中文](PRIVACY.zh-CN.md)  
-Version 0.3.1 · 2026-12-14
+Version 0.3.2 · 2026-12-14
 
 QuotaTouch checks **both Codex and Antigravity** when it starts in an active session. It has no developer-operated backend, analytics SDK or crash uploader. Quota checks can still contact your providers through the bundled [CodexBarCLI 0.86.0](https://github.com/steipete/CodexBar/tree/v0.86.0).
 
@@ -19,14 +19,14 @@ The helper runs as your macOS user and inherits the app’s environment. Its con
 ## What stays on the Mac
 
 - The app processes JSON and error output in memory. Responses can include account identifiers. It keeps quota labels, remaining percentages, reset and measurement times, source names and error categories for display. It does not save raw responses, an account database or usage history to disk.
-- The app creates `~/Library/Application Support/AgentTouchBar/instance.lock`. The path is shared with earlier Agent Touch Bar builds to prevent duplicate instances. The file contains no quota or login data. Quitting releases the lock even if the empty file remains.
+- The app creates `~/Library/Application Support/AgentTouchBar/instance.lock`. The path is shared with earlier Agent Touch Bar builds to prevent duplicate instances. The file contains no quota or login data. Quitting releases the lock even if the empty file remains. If you manually choose a UI language in the menu bar, only that preference (`QuotaTouchLanguage`) is stored in standard `UserDefaults` (and cleared when switched back to System Default).
 - macOS may retain system diagnostics. A lock acquisition failure produces a generic log entry. The optional `--check` command queries real accounts and prints visible labels, percentages, countdowns and display state to your terminal. Review terminal logs and screenshots before sharing them.
 
 ## When checks stop
 
 The app polls every 60 seconds. A refresh tap, unlock or wake can trigger additional checks. It pauses while locked, asleep, the display is off or the user session is inactive. After resuming, it waits four seconds and may retry failed providers once after another twelve seconds.
 
-**收起 (Hide) keeps polling active.** Select **退出 QuotaTouch (Quit)** in the menu bar to stop polling and discard in-memory readings. To uninstall, quit and remove the app. You can then remove its lock file. Removing the app does not sign you out of either provider or delete CodexBar’s own configuration.
+**Hide keeps polling active.** Select **Quit QuotaTouch** in the menu bar to stop polling and discard in-memory readings. To uninstall, quit and remove the app. You can then remove its lock file. Removing the app does not sign you out of either provider or delete CodexBar’s own configuration.
 
 ## Builds and diagnostics
 

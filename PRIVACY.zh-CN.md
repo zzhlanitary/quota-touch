@@ -1,7 +1,7 @@
 # QuotaTouch 隐私说明
 
 [English](PRIVACY.md) · 简体中文  
-版本 0.3.1 · 2026-12-14
+版本 0.3.2 · 2026-12-14
 
 在当前用户会话处于活动状态时，QuotaTouch 启动后会**同时查询 Codex 和 Antigravity**。应用没有开发者运营的后端、统计 SDK 或崩溃上报功能。内置的 [CodexBarCLI 0.86.0](https://github.com/steipete/CodexBar/tree/v0.86.0) 可能联网访问服务商以获取额度。
 
@@ -19,7 +19,7 @@
 ## 本机保留哪些信息
 
 - 应用在内存中处理 JSON 响应和错误输出。响应中可能包含账户标识。应用保留用于展示的额度标签、剩余百分比、重置和测量时间、来源名称及错误类别，不将原始响应、账户数据库或历史用量写入磁盘。
-- 应用创建 `~/Library/Application Support/AgentTouchBar/instance.lock`，与旧版共用同一把锁，防止新旧版本同时运行。文件不含额度或登录信息。退出时系统会释放锁，即使空文件仍然存在。
+- 应用创建 `~/Library/Application Support/AgentTouchBar/instance.lock`，与旧版共用同一把锁，防止新旧版本同时运行。文件不含额度或登录信息。退出时系统会释放锁，即使空文件仍然存在。若在菜单栏手动切换界面语言，仅会在系统 `UserDefaults` 中保存该语言偏好（`QuotaTouchLanguage`），切回“跟随系统”时自动清除。
 - macOS 可能保留系统诊断记录。获取实例锁失败时，应用会写入一条通用日志。手动运行 `--check` 会查询真实账户，并在终端输出可见标签、百分比、倒计时和触控栏状态。分享终端记录或截图前请先检查内容。
 
 ## 如何停止查询
