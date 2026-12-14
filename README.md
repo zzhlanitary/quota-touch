@@ -14,7 +14,8 @@ Hitting a rate limit mid-flow is frustrating. **QuotaTouch** keeps your remainin
 
 - **Ready out of the box** — A lightweight native Swift / AppKit app with [CodexBarCLI 0.86.0](https://github.com/steipete/CodexBar/tree/v0.86.0) built in. No BetterTouchTool, MTMR, or separate CodexBar setup required.
 - **Clear at a glance** — Shows remaining allowance with battery-style color cues (**orange at ≤ 25%**, **red at ≤ 10%**). Tap any service to cycle through every window and its reset countdown.
-- **Quiet and battery-friendly** — Automatically pauses on lock, display sleep, system sleep, and user switching. Tap **收起 (Hide)** anytime to return to your app’s Touch Bar controls, and reopen from the Control Strip gauge icon.
+- **Quiet and battery-friendly** — Automatically pauses on lock, display sleep, system sleep, and user switching. Tap **Hide** anytime to return to your app’s Touch Bar controls, and reopen from the Control Strip gauge icon.
+- **Bilingual (English & Chinese)** — Automatically follows your macOS language, or switch live anytime from the menu bar (**Language**).
 - **Private by design** — No developer backend, no analytics, and no raw responses or history written to disk. See [Privacy](PRIVACY.md) for full details.
 
 ## More previews
@@ -29,7 +30,7 @@ Hitting a rate limit mid-flow is frustrating. **QuotaTouch** keeps your remainin
 
 ![Gemini has 95% of its weekly quota left and resets in 6 days and 22 hours, window 3 of 4](docs/antigravity-weekly.png)
 
-> Note: Version 0.3.1 uses Chinese labels on the Touch Bar and menu bar. See [Quick guide](#quick-guide) below for what each label means.
+> Note: The screenshots above were captured in Chinese mode. QuotaTouch automatically displays in English on English macOS systems, and you can switch languages anytime from the menu bar (**Language → System Default / 简体中文 / English**).
 
 ## Get started in 3 steps
 
@@ -65,23 +66,23 @@ Hitting a rate limit mid-flow is frustrating. **QuotaTouch** keeps your remainin
 | Label / button | What it does |
 | --- | --- |
 | **Codex** / **AGY** | Shows remaining percentages. Tap to open details; in details, **tap the right side to cycle windows, tap the left side to go back**. |
-| **5h** / **日** / **周** | 5-hour, daily, or weekly window (missing windows are omitted). |
+| **5h** / **Day** / **Wk** | 5-hour, daily, or weekly window (missing windows are omitted). |
 | **C/G** / **+2** | Shared Claude/GPT pool in Antigravity; `+2` means two more windows are available on tap. |
-| **最低** | Shown when Touch Bar width is tight—displays the lowest remaining window so text never clips. |
+| **Min** | Shown when Touch Bar width is tight—displays the lowest remaining window so text never clips. |
 | **↻** / **···** | Tap `↻` to refresh now; `···` means a check is running. |
-| **收起** | Hide the strip and restore the current app’s Touch Bar. Tap the gauge icon → **显示额度栏** to reopen. |
+| **Hide** | Hide the strip and restore the current app’s Touch Bar. Tap the gauge icon → **Show Quota Bar** to reopen. |
 
 **Colors & refresh rhythm:**
 - The home strip is colored by each service’s lowest known window (**≤ 25% orange**, **≤ 10% red**); details follow the selected window.
 - Checks run every 60 seconds and pause automatically when locked, asleep, display-off, or switched away. Four seconds after resuming (giving Wi-Fi time to settle), it refreshes—and retries failed network checks once 12 seconds later.
-- Stale readings show a **过期** prefix (for example after a failed check, a delayed timestamp, or a passed reset time), while keeping orange/red low-quota colors visible.
-- **收起 (Hide)** keeps background checks running. Choose **退出 QuotaTouch** in the menu bar to stop everything and quit.
+- Stale readings show a **Stale** prefix (for example after a failed check, a delayed timestamp, or a passed reset time), while keeping orange/red low-quota colors visible.
+- **Hide** keeps background checks running. Choose **Quit QuotaTouch** in the menu bar to stop everything and quit.
 
 ## Troubleshooting
 
 - **Nothing shows up on the Touch Bar?**
-  Click the menu bar gauge icon → **显示额度栏**. Cross-app Touch Bar display relies on private macOS APIs that may change with OS updates; the menu bar view always works as a fallback. If only the menu works, please include your Mac model and macOS version when reporting an issue.
-- **Seeing 不可用 (unavailable) or stuck on 过期 (stale)?**
+  Click the menu bar gauge icon → **Show Quota Bar**. Cross-app Touch Bar display relies on private macOS APIs that may change with OS updates; the menu bar view always works as a fallback. If only the menu works, please include your Mac model and macOS version when reporting an issue.
+- **Seeing N/A or stuck on Stale?**
   Open the menu bar dropdown to see the last measurement time and error category (such as expired login, network failure, or Antigravity not open). Once fixed, tap **↻**.
 - **Numbers don’t match your expected account?**
   Check which account CodexBarCLI is reading. If multiple accounts are returned for the same provider, the app refuses to guess—you can inspect the rules in [Sources/Quota.swift](Sources/Quota.swift).

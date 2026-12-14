@@ -4,6 +4,11 @@ import AppKit
 private let prefix = "org.agenttouchbar.quota."
 private let showNotification = Notification.Name(prefix + "show")
 private let diagnostic = CommandLine.arguments.contains("--check")
+private let cliLanguageOverride: LanguagePreference? = {
+    guard let idx = CommandLine.arguments.firstIndex(of: "--lang"),
+          idx + 1 < CommandLine.arguments.count else { return nil }
+    return LanguagePreference(rawValue: CommandLine.arguments[idx + 1].lowercased())
+}()
 
 private let lockNotification = Notification.Name("com.apple.screenIsLocked")
 private let unlockNotification = Notification.Name("com.apple.screenIsUnlocked")
@@ -16,6 +21,9 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let left = QuotaButton()
     let right = QuotaButton()
     let reload = NSButton()
+    let close = NSButton()
+    var languagePreference = cliLanguageOverride ?? LanguagePreference.load()
+    var lang: AppLanguage { AppLanguage.resolve(languagePreference) }
     var installed = false
     var supported = false
     var userHidden = false
@@ -40,7 +48,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             status.button?.title = "QT"
             tray.view = NSButton(title: "QT", target: self, action: #selector(show))
         }
-        status.button?.toolTip = "QuotaTouch · 剩余额度"
+        status.button?.toolTip = lang.tooltip
         func item(_ name: String, _ button: NSButton, _ width: CGFloat, _ action: Selector) -> NSCustomTouchBarItem {
             let item = NSCustomTouchBarItem(identifier: .init(prefix + name))
             button.target = self
@@ -55,7 +63,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.view = button
             return item
         }
-        let close = NSButton(title: "收起", target: nil, action: nil)
+        close.title = lang.hideButton
         let items = [item("left", left, 194, #selector(tapLeft)),
                      item("right", right, 270, #selector(tapRight)),
                      item("refresh", reload, 48, #selector(refresh)),
@@ -192,7 +200,8 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func paint(_ button: QuotaButton, _ agent: Agent, _ text: String, remaining: Double?, compact: [String] = []) {
         let old = stale(agent) && snapshots[agent] != nil
-        button.display(([text] + compact).map { (old ? "过期 " : "") + $0 })
+        let stalePrefix = lang.stalePrefix
+        button.display(([text] + compact).map { (old ? stalePrefix : "") + $0 })
         if let remaining, remaining <= 10 { button.bezelColor = .systemRed }
         else if let remaining, remaining <= 25 { button.bezelColor = .systemOrange }
         else if old || remaining == nil { button.bezelColor = .darkGray }
@@ -204,34 +213,40 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func summary(_ agent: Agent, button: QuotaButton) {
+        let currentLang = lang
         guard let snapshot = snapshots[agent] else {
-            let state = tasks[agent] == nil ? "不可用" : "查询中…"
+            let state = tasks[agent] == nil ? currentLang.unavailableShort : currentLang.checkingShort
             paint(button, agent, "\(agent.name)  \(state)", remaining: nil)
             return
         }
         let windows = snapshot.windows
-        let common = ["5h", "周"].first { period in
-            windows.count >= 2 && windows.prefix(2).allSatisfy { $0.label.hasSuffix(" " + period) }
+        let labels = windows.map { $0.label(in: currentLang) }
+        let common = currentLang.commonPeriods.first { period in
+            windows.count >= 2 && labels.prefix(2).allSatisfy { $0.hasSuffix(" " + period) }
         }
-        let firstTwo = windows.prefix(2).map { window in
-            let label = common.map { String(window.label.dropLast($0.count + 1)) } ?? window.label
-            return label.replacingOccurrences(of: "Claude/GPT", with: "C/G") + " " + window.percentage
+        let firstTwo = zip(windows.prefix(2), labels.prefix(2)).map { window, fullLabel in
+            let label = common.map { String(fullLabel.dropLast($0.count + 1)) } ?? fullLabel
+            return label.replacingOccurrences(of: "Claude/GPT", with: "C/G") + " " + window.percentage(in: currentLang)
         }.joined(separator: "  ")
         var title = agent.name + (common.map { " " + $0 } ?? "") + "  " + firstTwo
         if windows.count > 2 { title += " +\(windows.count - 2)" }
         let first = windows[0]
+        let firstLabel = labels[0]
         let more = windows.count > 1 ? " +\(windows.count - 1)" : ""
         let minimum = windows.compactMap(\.remaining).min()
         let lowest = windows.first { $0.remaining == minimum } ?? first
-        var compact = ["\(agent.name) \(first.label) \(first.percentage)\(more)"]
+        let lowestPct = lowest.percentage(in: currentLang)
+        var compact = ["\(agent.name) \(firstLabel) \(first.percentage(in: currentLang))\(more)"]
         if windows.count > 1 {
-            compact.append("\(agent.name) 最低 \(lowest.percentage)")
+            compact.append("\(agent.name) \(currentLang.minWord) \(lowestPct)")
         }
-        compact.append("\(agent.name) \(lowest.percentage)")
+        compact.append("\(agent.name) \(lowestPct)")
         paint(button, agent, title, remaining: minimum, compact: compact)
     }
 
     func render() {
+        let currentLang = lang
+        close.title = currentLang.hideButton
         reload.title = tasks.isEmpty ? "↻" : "···"
         reload.isEnabled = tasks.isEmpty
         guard let agent = detail else {
@@ -241,21 +256,34 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         left.bezelColor = .darkGray
         guard let windows = snapshots[agent]?.windows else {
-            left.display(["‹  \(agent.name)  返回"])
-            right.display([failures[agent]?.message ?? "正在读取…", "请查看菜单栏"])
+            left.display(["‹  \(agent.name)  \(currentLang.backLabel)"])
+            right.display([failures[agent]?.message(in: currentLang) ?? currentLang.loadingDetail, currentLang.checkMenuBar])
             right.bezelColor = .darkGray
             return
         }
         page = min(page, windows.count - 1)
         let window = windows[page]
+        let winLabel = window.label(in: currentLang)
+        let pct = window.percentage(in: currentLang)
+        let countdown = window.countdown(in: currentLang)
         let position = "\(page + 1)/\(windows.count) ›"
-        left.display(["‹  \(agent.name)  \(window.label)", "‹ \(window.label)", "‹ \(window.label.prefix(8))…"])
-        paint(right, agent, "\(window.percentage)  ·  \(window.countdown)   \(position)",
-              remaining: window.remaining, compact: ["\(window.percentage) \(window.countdown)",
-                                                     "\(window.percentage)  \(position)"])
+        left.display(["‹  \(agent.name)  \(winLabel)", "‹ \(winLabel)", "‹ \(winLabel.prefix(8))…"])
+        paint(right, agent, "\(pct)  ·  \(countdown)   \(position)",
+              remaining: window.remaining, compact: ["\(pct) \(countdown)",
+                                                     "\(pct)  \(position)"])
+    }
+
+    @objc func selectLanguage(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let pref = LanguagePreference(rawValue: raw) else { return }
+        languagePreference = pref
+        pref.save()
+        status.button?.toolTip = lang.tooltip
+        render()
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
+        let currentLang = lang
         menu.removeAllItems()
         func add(_ title: String, _ action: Selector? = nil, _ key: String = "") {
             let item = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
@@ -266,22 +294,36 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for agent in Agent.allCases {
             let label = agent == .codex ? "Codex" : "Antigravity"
             if let snapshot = snapshots[agent] {
-                let stamp = snapshot.measuredAt.map(formatter.string(from:)) ?? "时间未知"
-                add("\(label)  ·  \(stale(agent) ? "已过期" : "剩余")  ·  \(stamp)")
+                let stamp = snapshot.measuredAt.map(formatter.string(from:)) ?? currentLang.timeUnknown
+                add("\(label)  ·  \(stale(agent) ? currentLang.staleStatus : currentLang.remainingStatus)  ·  \(stamp)")
                 for window in snapshot.windows {
-                    let time = window.reset.map { formatter.string(from: $0) + " 重置" } ?? "重置时间未知"
-                    add("    \(window.label)   \(window.percentage)    \(time)")
+                    let time = window.reset.map { currentLang.menuResetTime(formatter.string(from: $0)) } ?? currentLang.resetUnknown
+                    add("    \(window.label(in: currentLang))   \(window.percentage(in: currentLang))    \(time)")
                 }
             } else { add(label) }
-            if let error = failures[agent] { add("    " + error.message) }
-            if tasks[agent] != nil { add("    查询中…") }
+            if let error = failures[agent] { add("    " + error.message(in: currentLang)) }
+            if tasks[agent] != nil { add("    \(currentLang.checkingShort)") }
             menu.addItem(.separator())
         }
-        if !supported || !bar.isVisible { add("触控栏未显示") }
-        add("显示额度栏", #selector(show), "s")
-        add("收起额度栏", #selector(hide))
-        add("立即刷新", #selector(refresh), "r")
-        add("退出 QuotaTouch", #selector(quit), "q")
+        if !supported || !bar.isVisible { add(currentLang.barHiddenNotice) }
+        add(currentLang.showBarMenu, #selector(show), "s")
+        add(currentLang.hideBarMenu, #selector(hide))
+        add(currentLang.refreshMenu, #selector(refresh), "r")
+        let langItem = menu.addItem(withTitle: currentLang.languageMenu, action: nil, keyEquivalent: "")
+        let langMenu = NSMenu()
+        let choices: [(String, LanguagePreference)] = [
+            (currentLang.systemLanguageItem, .system),
+            ("简体中文", .zh),
+            ("English", .en),
+        ]
+        for (title, pref) in choices {
+            let entry = langMenu.addItem(withTitle: title, action: #selector(selectLanguage(_:)), keyEquivalent: "")
+            entry.target = self
+            entry.representedObject = pref.rawValue
+            entry.state = languagePreference == pref ? .on : .off
+        }
+        langItem.submenu = langMenu
+        add(currentLang.quitMenu, #selector(quit), "q")
     }
 
     @objc func quit() { NSApp.terminate(nil) }
@@ -326,12 +368,13 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
 // Acquire ownership before creating the status item, registering with the
 // Control Strip or launching a helper. --check observes the same lock.
 // Share the lock with Agent Touch Bar so old and new builds cannot run together.
+let startupLang = AppLanguage.resolve(cliLanguageOverride ?? LanguagePreference.load())
 let lockDirectory = FileManager.default.homeDirectoryForCurrentUser
     .appendingPathComponent("Library/Application Support/AgentTouchBar", isDirectory: true)
 do {
     guard let owner = try InstanceLock(directory: lockDirectory) else {
         if diagnostic {
-            print("请先退出已运行的 QuotaTouch，再执行自检。")
+            print(startupLang.quitBeforeCheck)
             exit(1)
         }
         DistributedNotificationCenter.default().postNotificationName(
@@ -344,6 +387,6 @@ do {
     app.delegate = controller
     withExtendedLifetime((owner, controller)) { app.run() }
 } catch {
-    NSLog("无法取得 QuotaTouch 实例锁，已停止启动。")
+    NSLog("%@", startupLang.lockFailedLog)
     exit(1)
 }

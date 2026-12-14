@@ -40,7 +40,9 @@ struct RuntimeTests {
         let noisy = try run("/usr/bin/yes noise | /usr/bin/head -c 150000 >&2\n" + valid).get()
         precondition(noisy.windows.first?.remaining == 80)
         let failed = try run(#"echo '{"provider":"codex","error":{"message":"429 oauth rate limit private@example.org"}}'; exit 1"#)
-        guard case .failure(let error) = failed, error.message == "上游请求受限，请稍后重试",
+        guard case .failure(let error) = failed,
+              error.message(in: .zh) == "上游请求受限，请稍后重试",
+              error.message(in: .en) == "Provider rate limit reached; retry later",
               !error.retryAfterWake else { fatalError("Lost JSON error on nonzero exit") }
         let offline = try run("echo 'network offline' >&2\nexit 1")
         guard case .failure(let network) = offline, network.retryAfterWake else { fatalError("Missing network retry") }

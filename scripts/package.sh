@@ -11,6 +11,7 @@ test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist
 for doc in PRIVACY.md PRIVACY.zh-CN.md; do
     cmp "$doc" "$app/Contents/Resources/$doc" || { echo "Rebuild to include $doc" >&2; exit 1; }
 done
+test -s "$app/Contents/Resources/AppIcon.icns" || { echo "Rebuild to include AppIcon.icns" >&2; exit 1; }
 codesign --verify --deep --strict --all-architectures "$app"
 for file in MacOS/QuotaTouch Helpers/CodexBarCLI; do
     xcrun lipo "$app/Contents/$file" -verify_arch arm64 x86_64

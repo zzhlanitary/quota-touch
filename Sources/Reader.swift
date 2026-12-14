@@ -24,16 +24,24 @@ enum ReadFailure: Error {
         }
     }
 
-    var message: String {
+    func message(in lang: AppLanguage) -> String {
         switch self {
-        case .missing: return "找不到 CodexBarCLI，请重新构建"
-        case .timeout: return "查询超时"
-        case .ambiguousAccount: return "检测到多个账户，无法确定归属"
-        case .providerFailed(let hint): return hint?.rawValue ?? "上游查询失败，请检查登录和网络"
-        case .invalid: return "响应格式无法识别"
-        case .unavailable(let hint): return hint?.rawValue ?? "读取失败，请检查登录和网络"
+        case .missing:
+            return lang == .zh ? "找不到 CodexBarCLI，请重新构建" : "CodexBarCLI not found; rebuild the app"
+        case .timeout:
+            return lang == .zh ? "查询超时" : "Request timed out"
+        case .ambiguousAccount:
+            return lang == .zh ? "检测到多个账户，无法确定归属" : "Multiple accounts found for provider"
+        case .providerFailed(let hint):
+            return hint?.message(in: lang) ?? (lang == .zh ? "上游查询失败，请检查登录和网络" : "Provider check failed; verify login and network")
+        case .invalid:
+            return lang == .zh ? "响应格式无法识别" : "Unrecognized response format"
+        case .unavailable(let hint):
+            return hint?.message(in: lang) ?? (lang == .zh ? "读取失败，请检查登录和网络" : "Check failed; verify login and network")
         }
     }
+
+    var message: String { message(in: .zh) }
 }
 
 // The worker owns Process and both pipes. Other threads can only request cancellation.
