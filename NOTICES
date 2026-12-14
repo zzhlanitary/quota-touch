@@ -1,0 +1,8 @@
+CodexBarCLI v0.86.0 — https://github.com/steipete/CodexBar/tree/v0.86.0
+Copyright (c) 2026 Peter Steinberger
+
+Touch Bar API reference — https://github.com/Toxblh/MTMR
+Copyright (c) 2018 Anton Palgunov
+
+Both projects use the MIT license reproduced in LICENSE. The built application
+includes CodexBarCLI and its THIRD_PARTY_NOTICES. MTMR is not bundled.
