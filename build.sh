@@ -27,9 +27,9 @@ cp Info.plist "$contents/"
 cp LICENSE NOTICES PRIVACY.md PRIVACY.zh-CN.md "$contents/Resources/"
 bash scripts/make-icon.sh "$contents/Resources/AppIcon.icns"
 swift=(bash scripts/swift.sh -swift-version 6 -warnings-as-errors)
-"${swift[@]}" Sources/Localization.swift Sources/Quota.swift tests/main.swift -o "$stage/quota-tests"
+"${swift[@]}" Sources/Localization.swift Sources/Services.swift Sources/Quota.swift Sources/QuotaCard.swift tests/main.swift -o "$stage/quota-tests"
 "$stage/quota-tests"
-"${swift[@]}" Sources/Localization.swift Sources/Quota.swift Sources/Reader.swift Sources/Instance.swift tests/Runtime.swift -o "$stage/runtime-tests"
+"${swift[@]}" Sources/Localization.swift Sources/Services.swift Sources/Quota.swift Sources/Reader.swift Sources/Instance.swift tests/Runtime.swift -o "$stage/runtime-tests"
 "$stage/runtime-tests"
 
 for arch in "${archs[@]}"; do

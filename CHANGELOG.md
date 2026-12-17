@@ -5,6 +5,26 @@
 Version 0.3.0 is the first public release. Earlier versions were local builds.  
 0.3.0 是首个公开发布的版本，此前的版本均为本地构建。
 
+## [0.5.0] — 2026-12-17
+
+- Manage Services detects local apps and tools, asks before enabling a new service, and separates polling from Touch Bar placement. Choose up to three cards or keep all readings in the menu.
+- Claude Code uses a separate OAuth quota. Experimental WorkBuddy support shows credits and cycle resets. Both integrations have been checked with fixtures only.
+- 新增「服务管理」，支持本地检测、按服务授权查询和自选栏位。选择已有项可换位，单栏或双栏自动扩宽，未上栏的额度可从菜单栏查看。
+- Claude Code 套餐与 Antigravity C/G 分开计算。WorkBuddy 积分和重置时间为实验性接入。两项新增服务均待真实账户验证。
+- 全部关闭时停止轮询。单独关闭服务会取消对应的在途任务和唤醒重试，并清除该服务的读数。
+
+## [0.4.1] — 2026-12-14
+
+- The overview now uses bold 12.5 pt percentages and softer 10.2 pt countdowns. Detail text and tap targets are unchanged.
+- 概览页的剩余百分比改为 12.5 点粗体，倒计时改为 10.2 点常规字重、86% 白色。详情页和点按区域保持不变。
+
+## [0.4.0] — 2026-12-14
+
+- Codex, Gemini and Claude/GPT each have a two-row card. Quota windows show independent alerts and compact countdowns.
+- Tap a card to expand its reset countdowns together. Tap the name on the left to return. The menu bar still lists every window.
+- 触控栏分成 Codex、Gemini 和 C/G 三栏。每个窗口上行显示周期和余量，下行显示倒计时，低额度独立变色。
+- 点按整栏查看并排的完整重置倒计时，点左侧名称返回。菜单栏保留全部窗口。
+
 ## [0.3.2] — 2026-12-14
 
 - Added a custom macOS app icon (`AppIcon.icns`) generated directly from pure CoreGraphics vector code at build time (`scripts/make-icon.sh`), with zero external asset dependencies.  

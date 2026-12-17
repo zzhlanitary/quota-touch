@@ -45,13 +45,11 @@ enum AppLanguage: String, Sendable {
         self == .zh ? "QuotaTouch · 剩余额度" : "QuotaTouch · Remaining Quota"
     }
     var hideButton: String { self == .zh ? "收起" : "Hide" }
-    var stalePrefix: String { self == .zh ? "过期 " : "Stale " }
     var unavailableShort: String { self == .zh ? "不可用" : "N/A" }
     var checkingShort: String { self == .zh ? "查询中…" : "Checking…" }
     var loadingDetail: String { self == .zh ? "正在读取…" : "Loading…" }
     var checkMenuBar: String { self == .zh ? "请查看菜单栏" : "Check menu bar" }
     var backLabel: String { self == .zh ? "返回" : "Back" }
-    var minWord: String { self == .zh ? "最低" : "Min" }
     var unknownWord: String { self == .zh ? "未知" : "N/A" }
     var resetUnknown: String { self == .zh ? "重置时间未知" : "Reset unknown" }
     var dueReset: String { self == .zh ? "待更新" : "Refreshing" }
@@ -74,10 +72,6 @@ enum AppLanguage: String, Sendable {
         self == .zh
             ? "无法取得 QuotaTouch 实例锁，已停止启动。"
             : "Unable to acquire QuotaTouch instance lock; exiting."
-    }
-
-    var commonPeriods: [String] {
-        self == .zh ? ["5h", "周"] : ["5h", "Wk"]
     }
 
     func cadence(minutes: Int) -> String {

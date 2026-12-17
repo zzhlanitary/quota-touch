@@ -25,12 +25,13 @@ struct RuntimeTests {
         }
         print("PASS: exclusive instance and independent polling gates")
 
-        func run(_ script: String, timeout: TimeInterval = 1, runner: RunningTask = RunningTask()) throws
+        func run(_ script: String, timeout: TimeInterval = 5, runner: RunningTask = RunningTask(),
+                 agent: Agent = .codex, authorize: Bool = false) throws
             -> Result<QuotaSnapshot, ReadFailure> {
             let helper = dir.appendingPathComponent(UUID().uuidString)
             try ("#!/bin/sh\n" + script + "\n").write(to: helper, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: helper.path)
-            return fetch(.codex, using: runner, helper: helper, timeout: timeout, grace: 0.15)
+            return fetch(agent, using: runner, helper: helper, timeout: timeout, grace: 0.15, authorizeWeb: authorize)
         }
         let valid = #"echo '{"provider":"codex","usage":{"primary":{"usedPercent":20,"windowMinutes":300}}}'"#
         let started = Date()
@@ -47,6 +48,37 @@ struct RuntimeTests {
         let offline = try run("echo 'network offline' >&2\nexit 1")
         guard case .failure(let network) = offline, network.retryAfterWake else { fatalError("Missing network retry") }
         print("PASS: inherited pipes, large stderr, JSON errors and wake retries")
+
+        let web = """
+        if [ "$1" = "cookie" ]; then
+            [ "$*" = "cookie refresh --provider workbuddy --allow-keychain-prompt --format json" ] || exit 2
+            echo '[{"provider":"workbuddy","status":"refreshed"}]'
+            exit 0
+        fi
+        [ "$*" = "usage --provider workbuddy --source web --format json" ] || exit 3
+        echo '{"provider":"workbuddy","usage":{"primary":{"resetDescription":"45 / 500 credits left"}}}'
+        """
+        let balance = try run(web, agent: .workbuddy, authorize: true).get()
+        precondition(balance.windows[0].credits?.left == 45)
+        let denied = """
+        if [ "$1" = "cookie" ]; then
+            echo '[{"status":"blocked","message":"Keychain access denied"}]'
+            exit 1
+        fi
+        """ + "\n" + web
+        guard case .failure(let failure) = try run(denied, agent: .workbuddy, authorize: true),
+              failure.needsLogin else { fatalError("Denied authorization must not read usage") }
+        let background = try run(denied, agent: .workbuddy).get()
+        precondition(background.windows[0].remaining == 9)
+        let claude = """
+        [ "$*" = "usage --provider claude --source oauth --format json --no-credits" ] || exit 2
+        echo '{"provider":"claude","usage":{"primary":{"windowMinutes":300,"usedPercent":78}}}'
+        """
+        let subscription = try run(claude, agent: .claude).get()
+        precondition(subscription.windows[0].remaining == 22)
+        guard case .failure(.invalid) = try run(#"echo '{"provider":"codex","usage":{"primary":{}}}'"#)
+            else { fatalError("Empty reading cannot be connected") }
+        print("PASS: provider sources, interactive vs background web access, denied consent and invalid readings")
 
         let hang = "trap '' TERM\nexec /bin/sleep 5"
         let before = Date()

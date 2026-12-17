@@ -1,12 +1,6 @@
 import os
 import Foundation
 
-enum Agent: String, CaseIterable {
-    case codex, antigravity
-    var name: String { self == .codex ? "Codex" : "AGY" }
-    var source: String { self == .codex ? "oauth" : "auto" }
-}
-
 enum ReadFailure: Error {
     case missing
     case timeout
@@ -14,6 +8,30 @@ enum ReadFailure: Error {
     case providerFailed(ErrorHint?)
     case invalid
     case unavailable(ErrorHint?)
+
+    var needsLogin: Bool {
+        switch self {
+        case .providerFailed(.login), .unavailable(.login): return true
+        default: return false
+        }
+    }
+
+    func summary(in lang: AppLanguage) -> String {
+        if needsLogin { return lang == .zh ? "请重新连接" : "Reconnect" }
+        switch self {
+        case .providerFailed(.openApp), .unavailable(.openApp): return lang == .zh ? "请打开应用" : "Open app"
+        case .timeout, .providerFailed(.timeout), .unavailable(.timeout): return lang == .zh ? "查询超时" : "Timed out"
+        case .providerFailed(.limited), .unavailable(.limited): return lang == .zh ? "请求受限" : "Rate limited"
+        case .providerFailed(.network), .unavailable(.network): return lang == .zh ? "网络异常" : "Network error"
+        case .ambiguousAccount: return lang == .zh ? "多个账户" : "Multiple accounts"
+        case .invalid: return lang == .zh ? "无有效额度" : "No quota data"
+        default: return lang == .zh ? "查询失败" : "Check failed"
+        }
+    }
+
+    func message(for agent: Agent, in lang: AppLanguage) -> String {
+        needsLogin ? agent.signIn(lang) : message(in: lang)
+    }
 
     var retryAfterWake: Bool {
         switch self {
@@ -78,13 +96,40 @@ private struct Output {
 
 func fetch(_ agent: Agent, using runner: RunningTask,
            helper: URL = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/CodexBarCLI"),
-           timeout: TimeInterval = 40, grace: TimeInterval = 2) -> Result<QuotaSnapshot, ReadFailure> {
+           timeout: TimeInterval = 40, grace: TimeInterval = 2,
+           authorizeWeb: Bool = false) -> Result<QuotaSnapshot, ReadFailure> {
+    // Only a user-confirmed action may request the Chrome Keychain prompt.
+    // Cookie import alone is never treated as a successful usage reading.
+    if authorizeWeb && agent == .workbuddy {
+        let args = ["cookie", "refresh", "--provider", "workbuddy", "--allow-keychain-prompt", "--format", "json"]
+        let result = runHelper(helper, args, runner, timeout, grace)
+        switch result {
+        case .failure(let failure): return .failure(failure)
+        case .success(let (success, output, _)):
+            guard success else {
+                let results = try? JSONSerialization.jsonObject(with: output) as? [[String: Any]]
+                let message = results?.first?["message"] as? String
+                return .failure(.providerFailed(classifyErrorHint(message) ?? .login))
+            }
+        }
+    }
+    var args = ["usage", "--provider", agent.rawValue, "--source", agent.source, "--format", "json"]
+    if agent != .workbuddy { args.append("--no-credits") }
+    let output = runHelper(helper, args, runner, timeout, grace)
+    switch output {
+    case .failure(let failure): return .failure(failure)
+    case .success(let (success, out, err)):
+        return decodeReading(agent, success, out, err)
+    }
+}
+
+private func runHelper(_ helper: URL, _ arguments: [String], _ runner: RunningTask,
+                       _ timeout: TimeInterval, _ grace: TimeInterval) -> Result<(Bool, Data, Data), ReadFailure> {
     guard !runner.isCancelled else { return .failure(.unavailable(nil)) }
     let task = Process()
     task.executableURL = helper
     task.currentDirectoryURL = FileManager.default.homeDirectoryForCurrentUser
-    task.arguments = ["usage", "--provider", agent.rawValue, "--source", agent.source,
-                      "--format", "json", "--no-credits"]
+    task.arguments = arguments
     task.standardInput = FileHandle.nullDevice
     var out = Output(limit: 2 * 1024 * 1024)
     var err = Output(limit: 4096)
@@ -122,12 +167,20 @@ func fetch(_ agent: Agent, using runner: RunningTask,
     if !success && stopping != nil { return .failure(.timeout) }
     if out.overflow { return .failure(.invalid) }
 
+    return .success((success, out.data, err.data))
+}
+
+private func decodeReading(_ agent: Agent, _ success: Bool, _ out: Data, _ err: Data) -> Result<QuotaSnapshot, ReadFailure> {
     let agy = agent == .antigravity
-    let stderrHint = classifyErrorHint(String(decoding: err.data, as: UTF8.self), isAntigravity: agy)
+    let stderrHint = classifyErrorHint(String(decoding: err, as: UTF8.self), isAntigravity: agy)
     // A nonzero exit can still carry the authoritative JSON error on stdout.
     do {
-        let snapshot = try parseQuota(out.data, provider: agent.rawValue)
-        return success ? .success(snapshot) : .failure(.unavailable(stderrHint))
+        let snapshot = try parseQuota(out, provider: agent.rawValue)
+        guard success else { return .failure(.unavailable(stderrHint)) }
+        guard snapshot.windows.contains(where: { $0.remaining != nil || $0.credits != nil }) else {
+            return .failure(.invalid)
+        }
+        return .success(snapshot)
     } catch QuotaError.ambiguousAccount {
         return .failure(.ambiguousAccount)
     } catch QuotaError.providerFailed(let msg) {

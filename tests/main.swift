@@ -82,3 +82,108 @@ func quotaSelfTest() throws {
 }
 
 try quotaSelfTest()
+
+func dualRowTest() throws {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    for (seconds, compact, full) in [(1, "1m", "1分后重置"), (2520, "42m", "42分后重置"),
+                                     (7200, "2h0m", "2时后重置"), (9000, "2h30m", "2时30分后重置"),
+                                     (597600, "6d22h", "6天22时后重置"), (0, "待更新", "待更新")] {
+        let window = QuotaWindow(label: "test", remaining: 100, reset: now.addingTimeInterval(Double(seconds)))
+        precondition(window.countdown(in: .zh, compact: true, now: now) == compact)
+        precondition(window.countdown(in: .zh, now: now) == full)
+    }
+    let data = Data("""
+    {"provider":"antigravity","rateWindowLabels":{"primary":"Claude and GPT","secondary":"Gemini Models"},
+     "usage":{"primary":{"windowMinutes":300,"usedPercent":0},"secondary":{"windowMinutes":300,"usedPercent":92},
+     "extraRateWindows":[{"title":"Other weekly","window":{"usedPercent":100}},
+                         {"title":"Claude/GPT weekly","window":{"usedPercent":68}},
+                         {"title":"Gemini weekly","window":{"usedPercent":32}}]}}
+    """.utf8)
+    let agy = try parseQuota(data, provider: "antigravity")
+    let gemini = QuotaCard(group: .gemini, snapshot: agy, language: .zh)
+    let claude = QuotaCard(group: .claudeGPT, snapshot: agy, language: .en)
+    precondition(gemini.stale && gemini.columns.map(\.tone) == [.critical, .normal])
+    precondition(gemini.columns.map(\.percentage) == ["8%", "68%"])
+    precondition(claude.columns.map(\.percentage) == ["100%", "32%"])
+    precondition(claude.columns.map(\.period) == ["5h", "Wk"])
+    precondition(claude.columns.allSatisfy { $0.clock == "—" && $0.countdown == "Reset unknown" })
+    let weekly = try parseQuota(Data("""
+    {"provider":"codex","usage":{"secondary":{"windowMinutes":10080,"usedPercent":2}}}
+    """.utf8), provider: "codex")
+    let codex = QuotaCard(group: .codex, snapshot: weekly, language: .zh)
+    precondition(codex.columns.map(\.period) == ["周"] && codex.columns[0].percentage == "98%")
+    precondition(QuotaGroup.gemini.windows(in: weekly).isEmpty)
+    precondition(QuotaTone(nil) == .unknown && QuotaTone(10) == .critical && QuotaTone(10.1) == .warning)
+    precondition(QuotaTone(25) == .warning && QuotaTone(25.1) == .normal)
+    print("PASS: dual-row pairing, weekly-only layout, warning thresholds and reset formats")
+}
+
+try dualRowTest()
+
+func multiServiceTests() throws {
+    let key = "QuotaTouchTests." + UUID().uuidString
+    let defaults = UserDefaults(suiteName: key)!
+    defer { defaults.removePersistentDomain(forName: key) }
+    let clean = ServiceSettings.load(legacy: false, from: defaults)
+    precondition(clean.enabled.isEmpty && clean.visible.isEmpty)
+    precondition(ServiceSettings.load(legacy: true, from: defaults) == clean)
+    defaults.removeObject(forKey: ServiceSettings.key)
+    var settings = ServiceSettings.load(legacy: true, from: defaults)
+    precondition(settings.agents == [.codex, .antigravity] && settings.visible == [.codex, .gemini, .claudeGPT])
+    settings.assign(.workbuddy, to: 1)
+    precondition(settings.visible[1] == .gemini)
+    settings.set(.codex, enabled: false)
+    settings.set(.workbuddy, enabled: true)
+    settings.set(.claude, enabled: true)
+    precondition(settings.available.count == 4 && settings.visible.count == 3)
+    settings.assign(.claudeGPT, to: 0)
+    precondition(settings.visible == [.claudeGPT, .gemini, .workbuddy])
+    settings.assign(.workbuddy, to: 1)
+    settings.assign(.claude, to: 2)
+    precondition(settings.visible == [.claudeGPT, .workbuddy, .claude])
+    settings.assign(nil, to: 0)
+    settings.assign(.workbuddy, to: 0)
+    precondition(settings.slots == [.workbuddy, nil, .claude] && settings.enabled.contains(.antigravity))
+    settings.save(to: defaults)
+    LanguagePreference.en.save(to: defaults)
+    precondition(ServiceSettings.load(legacy: false, from: defaults) == settings && LanguagePreference.load(from: defaults) == .en)
+    defaults.set(Data("invalid".utf8), forKey: ServiceSettings.key)
+    precondition(ServiceSettings.load(legacy: true, from: defaults).enabled.isEmpty)
+    let claude = try parseQuota(Data("""
+    {"provider":"claude","rateWindowLabels":{"primary":"Session","secondary":"Weekly"},"usage":{
+      "primary":{"windowMinutes":300,"usedPercent":0,"isSyntheticPlaceholder":true},
+      "secondary":{"windowMinutes":10080,"usedPercent":36}}}
+    """.utf8), provider: "claude")
+    precondition(QuotaGroup.claude.windows(in: claude).map(\.percentage) == ["64%"])
+    precondition(QuotaGroup.claudeGPT.windows(in: claude).isEmpty)
+    precondition(QuotaGroup.claude.windows(in: claude).first?.label == "周")
+    let now = Date()
+    let reset = ISO8601DateFormatter().string(from: now.addingTimeInterval(18*86400))
+    func work(_ desc: String) throws -> QuotaSnapshot {
+        try parseQuota(Data("""
+        {"provider":"workbuddy","usage":{"primary":{"usedPercent":10,"resetDescription":"\(desc)","resetsAt":"\(reset)"},
+        "extraRateWindows":[{"id":"rewards","title":"Rewards","window":{"resetDescription":"10 / 100 credits left"}}]}}
+        """.utf8), provider: "workbuddy")
+    }
+    let workbuddy = try work("450 / 500 credits left")
+    precondition(workbuddy.windows.count == 2 && workbuddy.windows[0].percentage == "450 / 500 积分")
+    let card = QuotaCard(group: .workbuddy, snapshot: workbuddy, language: .zh, now: now)
+    precondition(card.columns.count == 1 && card.columns[0].clock == "18天后重置")
+    for (label, tone) in [("2,000.5 / 2,500", QuotaTone.normal), ("50 / 500", .critical),
+                          ("125 / 500", .warning), ("600 / 500", .normal), ("2", .normal)] {
+        let sample = try work(label + " credits left")
+        let column = QuotaCard(group: .workbuddy, snapshot: sample, language: .en).columns[0]
+        precondition(column.tone == tone && column.percentage == label.replacingOccurrences(of: ",", with: "") + " credits")
+    }
+    for total in ["", #",{"label":"Total","value":"0"}"#] {
+        let snapshot = try parseQuota(Data("""
+        {"provider":"workbuddy","usage":{"details":[{"title":"Credits","rows":[{"label":"Left","value":"0"}\(total)]}]}}
+        """.utf8), provider: "workbuddy")
+        let column = QuotaCard(group: .workbuddy, snapshot: snapshot, language: .zh).columns[0]
+        precondition(column.tone == .normal && column.clock == "—" && snapshot.windows[0].remaining == nil)
+    }
+    do { _ = try work("0%"); preconditionFailure("A percentage is not a credit balance") }
+    catch QuotaError.invalidResponse {}
+    print("PASS: clean install, migration, slot persistence, independent Claude quotas and WorkBuddy credits")
+}
+try multiServiceTests()
