@@ -49,6 +49,46 @@ struct RuntimeTests {
         guard case .failure(let network) = offline, network.retryAfterWake else { fatalError("Missing network retry") }
         print("PASS: inherited pipes, large stderr, JSON errors and wake retries")
 
+        func agyOffline(_ reason: String) throws -> ReadFailure {
+            let script = """
+            echo '[{"provider":"antigravity","source":"offline","diagnostic":"Live Antigravity usage is unavailable; showing offline data. \(reason)","usage":{"extraRateWindows":[{"id":"antigravity-offline-conversations","title":"Offline · 2 conversations","window":{"usedPercent":0}}]}}]'
+            """
+            guard case .failure(let error) = try run(script, agent: .antigravity) else {
+                fatalError("Conversation counts must not connect a provider")
+            }
+            return error
+        }
+        let tls = try agyOffline("NSURLErrorDomain error -1200 private@example.org")
+        precondition(tls.summary(in: .zh) == "仅离线数据" && !tls.message.contains("@"))
+        let missing = try agyOffline("Antigravity CLI not found. Install agy v1.5.22 or later and sign in with agy.")
+        let old = try agyOffline("Update agy to v1.5.22 or later to read Antigravity quota.")
+        precondition(missing.message == old.message && !old.needsLogin && old.message.contains("1.5.22"))
+        let signedOut = try agyOffline("Antigravity CLI is signed out. Run agy in a terminal to sign in.")
+        precondition(signedOut.needsLogin && signedOut.message(for: .antigravity, in: .zh).contains("agy login"))
+        let unrelated = #"echo '{"provider":"antigravity","usage":{"primary":{"usedPercent":0}}}'"#
+        guard case .failure(.invalid) = try run(unrelated, agent: .antigravity) else {
+            fatalError("Unrecognized windows must not connect Antigravity")
+        }
+        let live = """
+        [ "$*" = "usage --provider antigravity --source auto --format json --no-credits" ] || exit 2
+        echo '{"provider":"antigravity","source":"cli","rateWindowLabels":{"secondary":"Claude and GPT"},"usage":{"secondary":{"windowMinutes":10080,"usedPercent":100},"extraRateWindows":[{"id":"antigravity-offline-conversations","window":{"usedPercent":0}}]}}'
+        """
+        let partial = try run(live, agent: .antigravity).get()
+        precondition(partial.source == "cli" && partial.windows.count == 1 && partial.windows[0].remaining == 0)
+        // v0.87 can use a different primary cadence for each family.
+        let mixed = """
+        echo '{"provider":"antigravity","source":"cli","rateWindowLabels":{"primary":"Gemini Models","secondary":"Claude and GPT"},
+        "usage":{"primary":{"windowMinutes":300,"usedPercent":36},"secondary":{"windowMinutes":10080,"usedPercent":9},
+        "extraRateWindows":[{"title":"Gemini 5-hour","window":{"usedPercent":36}},
+        {"title":"Gemini weekly","window":{"usedPercent":10}},{"title":"Claude/GPT 5-hour","window":{"usedPercent":0}},
+        {"title":"Claude/GPT weekly","window":{"usedPercent":9}}]}}'
+        """
+        let reading = try run(mixed, agent: .antigravity).get()
+        precondition(reading.windows.count == 4)
+        precondition(QuotaGroup.gemini.windows(in: reading).map(\.percentage) == ["64%", "90%"])
+        precondition(QuotaGroup.claudeGPT.windows(in: reading).map(\.percentage) == ["100%", "91%"])
+        print("PASS: Antigravity offline data, CLI diagnostics, unknown windows and zero remaining")
+
         let web = """
         if [ "$1" = "cookie" ]; then
             [ "$*" = "cookie refresh --provider workbuddy --allow-keychain-prompt --format json" ] || exit 2

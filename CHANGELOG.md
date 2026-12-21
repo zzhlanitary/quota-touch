@@ -5,6 +5,13 @@
 Version 0.3.0 is the first public release. Earlier versions were local builds.  
 0.3.0 是首个公开发布的版本，此前的版本均为本地构建。
 
+## [0.5.1] — 2026-12-21
+
+- CodexBarCLI 0.87.0 reads Gemini and Claude/GPT quota through Google’s `agy usage --json`. Install agy 1.5.22 or later and sign in with the account you want to monitor. This replaces desktop service probing.
+- Offline conversation counts no longer indicate a successful check. Missing or outdated CLI and sign-in errors have separate recovery instructions.
+- 升级至 CodexBarCLI 0.87.0，使用 Google 官方 `agy usage --json` 读取 Gemini 和 C/G 额度，解决桌面端协议变更导致的连接失败。需安装 agy 1.5.22 或更新版，额度以 CLI 登录账户为准。
+- 修复离线会话数被误判为有效额度的问题。服务管理会提示安装或更新 agy、重新登录或检查额度查询。
+
 ## [0.5.0] — 2026-12-17
 
 - Manage Services detects local apps and tools, asks before enabling a new service, and separates polling from Touch Bar placement. Choose up to three cards or keep all readings in the menu.

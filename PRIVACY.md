@@ -1,24 +1,24 @@
 # Privacy in QuotaTouch
 
 English · [简体中文](PRIVACY.zh-CN.md)  
-Version 0.5.0 · 2026-12-17
+Version 0.5.1 · 2026-12-21
 
 Only enabled services are queried. Discovery and rescans check app and CLI paths without launching detected tools, reading credentials or checking quotas. Clean installs start with all services off. On the first upgrade, an existing instance lock file with no service preferences restores Codex and Antigravity. New providers start off. QuotaTouch has no developer backend, analytics or crash uploader.
 
 ## Authorization and checks
 
-After confirmation in Manage Services, the app uses [CodexBarCLI 0.86.0](https://github.com/steipete/CodexBar/tree/v0.86.0) to run `usage --provider … --source … --format json` per service. All except WorkBuddy add `--no-credits`. No prompts are sent to a model.
+After confirmation in Manage Services, the app uses [CodexBarCLI 0.87.0](https://github.com/steipete/CodexBar/tree/v0.87.0) to run `usage --provider … --source … --format json` per service. All except WorkBuddy add `--no-credits`. No prompts are sent to a model.
 
 | Service | Source | What the helper may access |
 | --- | --- | --- |
 | Codex | `oauth` | The configured Codex login, normally in `~/.codex/auth.json` or the configured Codex home. The helper makes authenticated usage requests to ChatGPT by default. |
-| Antigravity | `auto` | Local Antigravity app, CLI or IDE services. The helper may start `agy`, use a configured Google account, or contact Google services through OAuth. |
-| [Claude Code](https://github.com/steipete/CodexBar/blob/v0.86.0/docs/claude.md) | `oauth` | Uses Claude Code OAuth. The helper may read local configuration, credential files or macOS Keychain, invoke Claude CLI, cache or refresh tokens. Check for a separately configured admin account. |
-| [WorkBuddy](https://github.com/steipete/CodexBar/blob/v0.86.0/docs/workbuddy.md) | `web` | Uses the www.workbuddy.cn Chrome session or the helper’s configured manual session for billing and cycle requests. Import may require Chrome data and Keychain access. The helper can cache validated sessions in its own Keychain cache. |
+| Antigravity | `auto` | Runs Google’s separately installed `agy usage --json` for the signed-in CLI account. The helper may also read a configured local status line snapshot or count offline conversations. QuotaTouch discards offline counts. |
+| [Claude Code](https://github.com/steipete/CodexBar/blob/v0.87.0/docs/claude.md) | `oauth` | Uses Claude Code OAuth. The helper may read local configuration, credential files or macOS Keychain, invoke Claude CLI, cache or refresh tokens. Check for a separately configured admin account. |
+| [WorkBuddy](https://github.com/steipete/CodexBar/blob/v0.87.0/docs/workbuddy.md) | `web` | Uses the www.workbuddy.cn Chrome session or the helper’s configured manual session for billing and cycle requests. Import may require Chrome data and Keychain access. The helper can cache validated sessions in its own Keychain cache. |
 
 Only explicit approval to enable or reauthorize WorkBuddy runs `cookie refresh --provider workbuddy --allow-keychain-prompt`. Scheduled checks omit this grant. QuotaTouch has no fields for keys or cookies. Turning a service off cancels checks and retries and drops its in-memory readings. Removing a card leaves polling active. Disabling a service keeps the provider login and helper cache intact.
 
-The helper runs as your macOS user and inherits the app’s environment. Its configuration can change which account, endpoints, proxy, Keychain items or cached data it uses. It may refresh credentials and write its own files. See the versioned [Codex](https://github.com/steipete/CodexBar/blob/v0.86.0/docs/codex.md) and [Antigravity](https://github.com/steipete/CodexBar/blob/v0.86.0/docs/antigravity.md) source guides. Your providers handle their own request records and retention.
+The helper runs as your macOS user and inherits the app’s environment. Its configuration can change which account, endpoints, proxy, Keychain items or cached data it uses. It may refresh credentials and write its own files. See the versioned [Codex](https://github.com/steipete/CodexBar/blob/v0.87.0/docs/codex.md) and [Antigravity](https://github.com/steipete/CodexBar/blob/v0.87.0/docs/antigravity.md) source guides. Your providers handle their own request records and retention.
 
 ## What stays on the Mac
 

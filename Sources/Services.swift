@@ -23,7 +23,7 @@ enum Agent: String, CaseIterable, Codable, Sendable {
     func signIn(_ lang: AppLanguage) -> String {
         switch self {
         case .codex: return lang == .zh ? "请先登录 Codex，再重试" : "Sign in to Codex and retry"
-        case .antigravity: return lang == .zh ? "请打开并登录 Antigravity，再重试" : "Open Antigravity, sign in and retry"
+        case .antigravity: return lang == .zh ? "请在终端运行 agy login 登录，再重试" : "Run agy login in Terminal, then retry"
         case .claude: return lang == .zh ? "请运行 claude auth login，再重试" : "Run claude auth login and retry"
         case .workbuddy: return lang == .zh ? "请在 Chrome 登录 www.workbuddy.cn，再重新连接" :
             "Sign in to www.workbuddy.cn in Chrome and reconnect"
@@ -36,8 +36,8 @@ enum Agent: String, CaseIterable, Codable, Sendable {
             return lang == .zh ? "使用本机 Codex 登录状态，通过 OAuth 查询额度，可能刷新令牌。" :
                 "Use your local Codex OAuth login to check usage. Tokens may be refreshed."
         case .antigravity:
-            return lang == .zh ? "使用本机 Antigravity 或 Google 登录状态，可能启动 agy。Gemini 和 C/G 共用一次查询。" :
-                "Use Antigravity or your Google login. The helper may start agy. Gemini and C/G share one check."
+            return lang == .zh ? "通过本机 agy 1.5.22 或更新版查询当前登录账户。Gemini 和 C/G 共用一次查询。" :
+                "Use the signed-in agy CLI (1.5.22 or later). Gemini and C/G share one check."
         case .claude:
             return lang == .zh ? "使用 Claude Code 的 OAuth 登录状态，读取器可能访问钥匙串、缓存或刷新令牌。此服务尚未实机验证。" :
                 "Use Claude Code OAuth. The helper may access Keychain, cache or refresh tokens. Account verification is pending."
@@ -57,9 +57,14 @@ enum Agent: String, CaseIterable, Codable, Sendable {
         let files = FileManager.default
         return Set(allCases.filter { agent in
             let names = agent == .claude ? ["Claude", "Claude Code"] : [agent.name]
-            let tools = agent == .antigravity ? ["agy", "antigravity"] : [agent.rawValue]
+            if agent == .antigravity {
+                if let cli = ProcessInfo.processInfo.environment["ANTIGRAVITY_CLI_PATH"], !cli.isEmpty {
+                    return files.isExecutableFile(atPath: cli)
+                }
+                return bins.contains { files.isExecutableFile(atPath: $0 + "/agy") }
+            }
             return names.contains { name in apps.contains { files.fileExists(atPath: $0 + "/" + name + ".app") } }
-                || tools.contains { tool in bins.contains { files.isExecutableFile(atPath: $0 + "/" + tool) } }
+                || bins.contains { files.isExecutableFile(atPath: $0 + "/" + agent.rawValue) }
         })
     }
 }

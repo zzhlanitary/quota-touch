@@ -5,7 +5,7 @@ export LC_ALL=C
 mkdir -p build vendor dist
 sdk="$(xcrun --sdk macosx --show-sdk-path)"
 minimum="$(plutil -extract LSMinimumSystemVersion raw Info.plist)"
-version=0.86.0
+version=0.87.0
 
 stage_only=false
 archs=(x86_64 arm64)
@@ -29,13 +29,13 @@ bash scripts/make-icon.sh "$contents/Resources/AppIcon.icns"
 swift=(bash scripts/swift.sh -swift-version 6 -warnings-as-errors)
 "${swift[@]}" Sources/Localization.swift Sources/Services.swift Sources/Quota.swift Sources/QuotaCard.swift tests/main.swift -o "$stage/quota-tests"
 "$stage/quota-tests"
-"${swift[@]}" Sources/Localization.swift Sources/Services.swift Sources/Quota.swift Sources/Reader.swift Sources/Instance.swift tests/Runtime.swift -o "$stage/runtime-tests"
+"${swift[@]}" Sources/Localization.swift Sources/Services.swift Sources/Quota.swift Sources/QuotaCard.swift Sources/Reader.swift Sources/Instance.swift tests/Runtime.swift -o "$stage/runtime-tests"
 "$stage/runtime-tests"
 
 for arch in "${archs[@]}"; do
     case "$arch" in
-        x86_64) checksum=47cc734675302f866811b42613edae00b1953850a82596bd21cce571fc54afd5 ;;
-        arm64) checksum=5585c1235e2f043991fa952982e6e0533142341e1b9cba9ba2fac8c2ae1dcaf2 ;;
+        x86_64) checksum=de5d5758df2530da1942b26bf6e8d2738d91eeabbc0b404bee408ad6c543adbf ;;
+        arm64) checksum=caebb298fd9fb7f1f6b9cece5ded88d64858af15c55448e7ddb09356048a4c21 ;;
         *) echo "Unsupported architecture: $arch" >&2; exit 1 ;;
     esac
     archive="CodexBarCLI-v$version-macos-$arch.tar.gz"

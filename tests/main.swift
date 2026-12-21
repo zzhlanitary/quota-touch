@@ -55,8 +55,10 @@ func quotaSelfTest() throws {
         _ = try parseQuota(Data("[{\"provider\":\"codex\"},{\"provider\":\"codex\"}]".utf8), provider: "codex")
         preconditionFailure("Expected ambiguousAccount")
     } catch QuotaError.ambiguousAccount { }
-    precondition(classifyErrorHint("language_server not running", isAntigravity: true)?.rawValue == "请先打开并登录 Antigravity")
-    precondition(classifyErrorHint("language_server not running", isAntigravity: true)?.message(in: .en) == "Open and sign in to Antigravity")
+    let noCLI = classifyErrorHint("Antigravity CLI not found. Install agy v1.5.22 or later and sign in with agy.",
+                                  isAntigravity: true)
+    precondition(noCLI?.message(in: .zh) == "请安装或升级 agy 至 1.5.22 或更新版")
+    precondition(noCLI?.message(in: .en) == "Install or update agy to 1.5.22 or later")
     precondition(classifyErrorHint("HTTP 429 rate limit")?.rawValue == "上游请求受限，请稍后重试")
     precondition(classifyErrorHint("HTTP 429 rate limit")?.message(in: .en) == "Provider rate limit reached; retry later")
     precondition(classifyErrorHint("network connection offline")?.rawValue == "网络连接失败，请检查网络或代理")

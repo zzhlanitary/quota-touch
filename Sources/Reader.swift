@@ -19,7 +19,8 @@ enum ReadFailure: Error {
     func summary(in lang: AppLanguage) -> String {
         if needsLogin { return lang == .zh ? "请重新连接" : "Reconnect" }
         switch self {
-        case .providerFailed(.openApp), .unavailable(.openApp): return lang == .zh ? "请打开应用" : "Open app"
+        case .providerFailed(.agyRequired), .unavailable(.agyRequired): return lang == .zh ? "检查 agy" : "Check agy"
+        case .providerFailed(.agyOffline), .unavailable(.agyOffline): return lang == .zh ? "仅离线数据" : "Offline"
         case .timeout, .providerFailed(.timeout), .unavailable(.timeout): return lang == .zh ? "查询超时" : "Timed out"
         case .providerFailed(.limited), .unavailable(.limited): return lang == .zh ? "请求受限" : "Rate limited"
         case .providerFailed(.network), .unavailable(.network): return lang == .zh ? "网络异常" : "Network error"
@@ -177,10 +178,15 @@ private func decodeReading(_ agent: Agent, _ success: Bool, _ out: Data, _ err: 
     do {
         let snapshot = try parseQuota(out, provider: agent.rawValue)
         guard success else { return .failure(.unavailable(stderrHint)) }
-        guard snapshot.windows.contains(where: { $0.remaining != nil || $0.credits != nil }) else {
+        // A new or unrelated pool must not mark both Antigravity cards connected.
+        let windows = agy ? QuotaGroup.gemini.windows(in: snapshot) + QuotaGroup.claudeGPT.windows(in: snapshot)
+                          : snapshot.windows
+        guard windows.contains(where: { $0.remaining != nil || $0.credits != nil }) else {
             return .failure(.invalid)
         }
         return .success(snapshot)
+    } catch QuotaError.antigravityOffline(let hint) {
+        return .failure(.providerFailed(hint))
     } catch QuotaError.ambiguousAccount {
         return .failure(.ambiguousAccount)
     } catch QuotaError.providerFailed(let msg) {

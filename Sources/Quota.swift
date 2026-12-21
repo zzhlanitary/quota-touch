@@ -1,7 +1,7 @@
 import CoreFoundation
 import Foundation
 
-// CodexBar 0.86.0 exposes WorkBuddy amounts in resetDescription or,
+// CodexBar 0.87.0 exposes WorkBuddy amounts in resetDescription or,
 // without a primary meter, in the Credits section's Left and Total rows.
 struct CreditBalance: Sendable {
     let left: Double
@@ -151,10 +151,12 @@ enum QuotaError: Error {
     case invalidResponse
     case providerFailed(String?)
     case ambiguousAccount
+    case antigravityOffline(ErrorHint)
 }
 
 enum ErrorHint: Sendable, Equatable {
-    case openApp
+    case agyRequired
+    case agyOffline
     case login
     case limited
     case timeout
@@ -162,8 +164,10 @@ enum ErrorHint: Sendable, Equatable {
 
     func message(in lang: AppLanguage) -> String {
         switch self {
-        case .openApp:
-            return lang == .zh ? "请先打开并登录 Antigravity" : "Open and sign in to Antigravity"
+        case .agyRequired:
+            return lang == .zh ? "请安装或升级 agy 至 1.5.22 或更新版" : "Install or update agy to 1.5.22 or later"
+        case .agyOffline:
+            return lang == .zh ? "未获取实时额度，请在终端检查 agy usage" : "No live quota. Check agy usage in Terminal."
         case .login:
             return lang == .zh ? "未登录或登录已过期" : "Not signed in or session expired"
         case .limited:
@@ -184,10 +188,9 @@ func classifyErrorHint(_ raw: String?, isAntigravity: Bool = false) -> ErrorHint
     if lower.contains("429") || lower.contains("rate limit") || lower.contains("too many requests") {
         return .limited
     }
-    if isAntigravity && (lower.contains("language_server") || lower.contains("not running") ||
-                         (lower.contains("antigravity") && (lower.contains("open") || lower.contains("launch") ||
-                          lower.contains("connect") || lower.contains("process")))) {
-        return .openApp
+    if isAntigravity {
+        if lower.contains("antigravity cli not found") || lower.contains("update agy") { return .agyRequired }
+        if lower.contains("signed out") { return .login }
     }
     if lower.contains("401") || lower.contains("403") || lower.contains("unauth") ||
        lower.contains("login") || lower.contains("sign in") || lower.contains("token") ||
@@ -232,6 +235,12 @@ func parseQuota(_ data: Data, provider: String, now: Date = Date()) throws -> Qu
     if let errObj = row["error"], !(errObj is NSNull) {
         let message = (errObj as? [String: Any])?["message"] as? String ?? (errObj as? String)
         throw QuotaError.providerFailed(message)
+    }
+    // CodexBar can exit successfully with only a conversation count and usedPercent=0.
+    if provider == "antigravity", (row["source"] as? String)?.lowercased() == "offline" {
+        let diagnostic = row["diagnostic"] as? String ?? ""
+        let reason = diagnostic.components(separatedBy: "showing offline data. ").last
+        throw QuotaError.antigravityOffline(classifyErrorHint(reason, isAntigravity: true) ?? .agyOffline)
     }
     guard let usage = row["usage"] as? [String: Any] else { throw QuotaError.providerFailed(nil) }
     let labels = row["rateWindowLabels"] as? [String: Any] ?? [:]
@@ -299,6 +308,7 @@ func parseQuota(_ data: Data, provider: String, now: Date = Date()) throws -> Qu
     if let extra = usage["extraRateWindows"] as? [[String: Any]] {
         for entry in extra {
             guard let object = entry["window"] as? [String: Any] else { continue }
+            if provider == "antigravity" && entry["id"] as? String == "antigravity-offline-conversations" { continue }
             if provider == "workbuddy" && entry["id"] as? String != "rewards" { continue }
             append(object, title: entry["title"] as? String ?? entry["label"] as? String, isExtra: true)
         }

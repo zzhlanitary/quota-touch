@@ -1,24 +1,24 @@
 # QuotaTouch 隐私说明
 
 [English](PRIVACY.md) · 简体中文  
-版本 0.5.0 · 2026-12-17
+版本 0.5.1 · 2026-12-21
 
 应用仅查询已启用的服务。首次检测和重新检测只检查常用应用目录及命令行路径，不运行发现的程序、不读取凭据、不联网查额度。新安装默认全部关闭。首次升级时，若未保存服务配置且旧的实例锁文件已存在，沿用 Codex 和 Antigravity；新增服务默认关闭。QuotaTouch 没有开发者后端、统计或崩溃上报。
 
 ## 授权与查询
 
-在「服务管理」确认启用后，应用通过 [CodexBarCLI 0.86.0](https://github.com/steipete/CodexBar/tree/v0.86.0) 执行单服务用量查询。使用 `usage --provider … --source … --format json`，除 WorkBuddy 外增加 `--no-credits`。不会向模型发送提示词。
+在「服务管理」确认启用后，应用通过 [CodexBarCLI 0.87.0](https://github.com/steipete/CodexBar/tree/v0.87.0) 执行单服务用量查询。使用 `usage --provider … --source … --format json`，除 WorkBuddy 外增加 `--no-credits`。不会向模型发送提示词。
 
 | 服务 | 读取方式 | 读取器可能使用的资源 |
 | --- | --- | --- |
 | Codex | `oauth` | 使用 Codex 登录信息，通常来自 `~/.codex/auth.json` 或配置的 Codex 主目录。默认向 ChatGPT 发起带身份验证的用量查询。 |
-| Antigravity | `auto` | 尝试访问本机的 Antigravity 应用、命令行或 IDE 服务，也可能启动 `agy`、使用已配置的 Google 账户或通过 OAuth 访问 Google 服务。 |
-| [Claude Code](https://github.com/steipete/CodexBar/blob/v0.86.0/docs/claude.md) | `oauth` | 使用 Claude Code 的 OAuth 登录状态。读取器可能访问本机配置、凭据文件或 macOS 钥匙串，调用 Claude CLI，缓存或更新令牌。请核对读取器是否配置了独立的管理员账户。 |
-| [WorkBuddy](https://github.com/steipete/CodexBar/blob/v0.86.0/docs/workbuddy.md) | `web` | 使用 www.workbuddy.cn 的 Chrome 登录会话或读取器已配置的手动会话，向网站账单接口查询积分和周期。自动导入可能需要 Chrome 数据及钥匙串权限。读取器可将验证通过的会话缓存在自己的钥匙串缓存中。 |
+| Antigravity | `auto` | 通过当前用户安装的 Google 官方 `agy usage --json` 查询 CLI 登录账户的额度。读取器还可能访问已配置的本机状态栏快照或统计离线会话数。应用不将离线会话数作为额度。 |
+| [Claude Code](https://github.com/steipete/CodexBar/blob/v0.87.0/docs/claude.md) | `oauth` | 使用 Claude Code 的 OAuth 登录状态。读取器可能访问本机配置、凭据文件或 macOS 钥匙串，调用 Claude CLI，缓存或更新令牌。请核对读取器是否配置了独立的管理员账户。 |
+| [WorkBuddy](https://github.com/steipete/CodexBar/blob/v0.87.0/docs/workbuddy.md) | `web` | 使用 www.workbuddy.cn 的 Chrome 登录会话或读取器已配置的手动会话，向网站账单接口查询积分和周期。自动导入可能需要 Chrome 数据及钥匙串权限。读取器可将验证通过的会话缓存在自己的钥匙串缓存中。 |
 
 只有明确确认启用或重新授权 WorkBuddy 时才会调用 `cookie refresh --provider workbuddy --allow-keychain-prompt`。后台查询不会传入此授权参数。请勿在 QuotaTouch 中输入密钥或 Cookie。关闭开关会取消查询、重试并清除应用内存中的该服务读数。移出触控栏不影响轮询。关闭开关不会撤销服务商登录或删除读取器缓存。
 
-读取器以当前 macOS 用户身份运行，继承应用的环境变量。实际账户、请求地址、代理、钥匙串和缓存使用情况取决于读取器配置。读取器可能刷新登录凭据并写入自己的文件。具体行为见对应版本的 [Codex 说明](https://github.com/steipete/CodexBar/blob/v0.86.0/docs/codex.md) 和 [Antigravity 说明](https://github.com/steipete/CodexBar/blob/v0.86.0/docs/antigravity.md)。服务商按各自的规则处理和保留请求记录。
+读取器以当前 macOS 用户身份运行，继承应用的环境变量。实际账户、请求地址、代理、钥匙串和缓存使用情况取决于读取器配置。读取器可能刷新登录凭据并写入自己的文件。具体行为见对应版本的 [Codex 说明](https://github.com/steipete/CodexBar/blob/v0.87.0/docs/codex.md) 和 [Antigravity 说明](https://github.com/steipete/CodexBar/blob/v0.87.0/docs/antigravity.md)。服务商按各自的规则处理和保留请求记录。
 
 ## 本机保留哪些信息
 
