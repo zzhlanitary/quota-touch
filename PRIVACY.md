@@ -1,7 +1,7 @@
 # Privacy in QuotaTouch
 
 English · [简体中文](PRIVACY.zh-CN.md)  
-Version 0.5.1 · 2026-12-21
+Version 0.5.2 · 2026-12-21
 
 Only enabled services are queried. Discovery and rescans check app and CLI paths without launching detected tools, reading credentials or checking quotas. Clean installs start with all services off. On the first upgrade, an existing instance lock file with no service preferences restores Codex and Antigravity. New providers start off. QuotaTouch has no developer backend, analytics or crash uploader.
 
@@ -12,7 +12,7 @@ After confirmation in Manage Services, the app uses [CodexBarCLI 0.87.0](https:/
 | Service | Source | What the helper may access |
 | --- | --- | --- |
 | Codex | `oauth` | The configured Codex login, normally in `~/.codex/auth.json` or the configured Codex home. The helper makes authenticated usage requests to ChatGPT by default. |
-| Antigravity | `auto` | Runs Google’s separately installed `agy usage --json` for the signed-in CLI account. The helper may also read a configured local status line snapshot or count offline conversations. QuotaTouch discards offline counts. |
+| Antigravity | `cli` | Runs Google’s separately installed `agy usage --json` for the signed-in CLI account. A failed check cannot fall back to a status line snapshot or offline conversation counts. |
 | [Claude Code](https://github.com/steipete/CodexBar/blob/v0.87.0/docs/claude.md) | `oauth` | Uses Claude Code OAuth. The helper may read local configuration, credential files or macOS Keychain, invoke Claude CLI, cache or refresh tokens. Check for a separately configured admin account. |
 | [WorkBuddy](https://github.com/steipete/CodexBar/blob/v0.87.0/docs/workbuddy.md) | `web` | Uses the www.workbuddy.cn Chrome session or the helper’s configured manual session for billing and cycle requests. Import may require Chrome data and Keychain access. The helper can cache validated sessions in its own Keychain cache. |
 
@@ -28,7 +28,7 @@ The helper runs as your macOS user and inherits the app’s environment. Its con
 
 ## When checks stop
 
-Enabled services are polled every 60 seconds. Polling stops when all are disabled. During the current run, a login failure pauses automatic checks of that service until a manual refresh or reconnect. A refresh tap, unlock or wake can trigger additional checks. It pauses while locked, asleep, the display is off or the user session is inactive. After resuming, it waits four seconds and may retry failed providers once after another twelve seconds.
+Enabled services are polled every 60 seconds. Polling stops when all are disabled. During the current run, a login failure pauses automatic checks of that service until a manual refresh or reconnect. A refresh tap, unlock or wake can trigger additional checks. It pauses while locked, asleep, the display is off or the user session is inactive. After resuming, it waits four seconds and may retry failed providers once after another twelve seconds. Refresh taps during an AGY check queue one follow-up. AGY may run an extra check around a reset and retry once if the returned deadline has passed.
 
 **Hide keeps polling active.** Select **Quit QuotaTouch** in the menu bar to stop polling and discard in-memory readings. To uninstall, quit and remove the app. You can then remove its lock file. Removing the app does not sign you out of any provider or delete CodexBar’s own configuration.
 

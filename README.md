@@ -14,7 +14,7 @@ English · [简体中文](README.zh-CN.md) · [Privacy](PRIVACY.md) · [Changelo
 
 - **Ready out of the box** — A lightweight native Swift / AppKit app with [CodexBarCLI 0.87.0](https://github.com/steipete/CodexBar/tree/v0.87.0) built in. No BetterTouchTool, MTMR, or separate CodexBar setup required.
 - **Clear at a glance** — Shows remaining allowance with battery-style color cues (**orange at ≤ 25%**, **red at ≤ 10%**). Tap a group to expand its countdowns side by side.
-- **Quiet and battery-friendly** — Automatically pauses on lock, display sleep, system sleep, and user switching. Tap **Hide** anytime to return to your app’s Touch Bar controls, and reopen from the Control Strip gauge icon.
+- **Quiet and battery-friendly** — Automatically pauses on lock, display sleep, system sleep, and user switching. Tap **Hide** anytime to return to your app’s Touch Bar controls, and reopen from the Control Strip QuotaTouch icon.
 - **Bilingual (English & Chinese)** — Automatically follows your macOS language, or switch live anytime from the menu bar (**Language**).
 - **Private by design** — No developer backend, no analytics, and no raw responses or history written to disk. See [Privacy](PRIVACY.md) for full details.
 
@@ -47,15 +47,16 @@ These previews use sample data. Download the [interactive prototype](docs/dual-r
 1. **Sign in to the services you use**
    Sign in to the services you plan to enable. Use your local Codex login. Antigravity requires the signed-in agy CLI. See below for Claude Code and WorkBuddy.
 2. **Download and install**
-   Use `dist/QuotaTouch-0.5.1-universal.zip` after local packaging, or check [Releases](https://github.com/zzhlanitary/quota-touch/releases) for available downloads. Quit any previous version, unzip the archive and drag `QuotaTouch.app` into **Applications**. If you’re upgrading from Agent Touch Bar, remove the old `AgentTouchBar.app` after installing QuotaTouch.
+   Use `dist/QuotaTouch-0.5.2-universal.zip` after local packaging, or check [Releases](https://github.com/zzhlanitary/quota-touch/releases) for available downloads. Quit any previous version, unzip the archive and drag `QuotaTouch.app` into **Applications**. If you’re upgrading from Agent Touch Bar, remove the old `AgentTouchBar.app` after installing QuotaTouch.
 3. **Launch**
-   On a clean install, Manage Services opens automatically. Approve a service to start checking and fill free slots. Reopen settings from the gauge in the menu bar.
+   On a clean install, Manage Services opens automatically. Approve a service to start checking and fill free slots. Reopen settings from the QuotaTouch icon in the menu bar.
 
 ## Manage Services and Touch Bar slots
 
 - **Installation and upgrades** — A clean install starts with no checks. An existing instance lock file with no saved service settings restores Codex, Gemini and C/G. Claude Code and WorkBuddy start off.
 - **Detection and connection** — Detect again checks common app and CLI locations only. You can enable an undetected service. Connected requires a valid reading. If authorization expires, follow the service-specific sign-in instructions and click Reconnect.
 - **Antigravity** — Install the [official Google CLI](https://antigravity.google/download) 1.5.22 or later. Check quota with `agy usage --json` and run `agy login` if signed out. Gemini and C/G use the CLI account. The desktop app alone cannot supply live quota. Click Detect again and Reconnect after installation.
+- **AGY refresh** — Each check uses the CLI independently of the desktop quota page. Taps during a check queue one follow-up. QuotaTouch may recheck AGY near a reset. Expand a card or open the menu to see tenths of a percent. The menu shows the check time. Provider updates may lag.
 - **Claude Code** — Sign in using `claude auth login` for local OAuth. Claude Code quota is independent of Antigravity’s shared Claude/GPT pool.
 - **WorkBuddy (experimental)** — Sign in to [Plans & usage](https://www.workbuddy.cn/profile/plans-usage) in Chrome. Keychain approval may be requested when enabling the service. The card shows remaining and total credits. If the total is missing, it shows only the balance without percentage warnings. A dash means unknown reset time. Rewards already count toward the main balance.
 - **Left, Center, Right** — Choosing an existing card swaps slots. Select None to clear a slot. One or two cards expand automatically. Clear all slots for menu-only operation. Gemini and C/G share one check. The app saves your choices and preserves them on rescans.
@@ -73,10 +74,10 @@ Claude Code and WorkBuddy have been tested with sample data only. Live-account c
      xattr -dr com.apple.quarantine /Applications/QuotaTouch.app
      ```
   3. **Build locally**: Prefer building it yourself? Follow [Build from source](#build-from-source) below—local builds aren’t quarantined by macOS.
-- **Optional SHA-256 check**: Put `QuotaTouch-0.5.1-universal.zip` and `QuotaTouch-0.5.1-SHA256SUMS.txt` in the same folder and compare the printed digest with the `universal.zip` entry:
+- **Optional SHA-256 check**: Put `QuotaTouch-0.5.2-universal.zip` and `QuotaTouch-0.5.2-SHA256SUMS.txt` in the same folder and compare the printed digest with the `universal.zip` entry:
 
   ```sh
-  shasum -a 256 QuotaTouch-0.5.1-universal.zip
+  shasum -a 256 QuotaTouch-0.5.2-universal.zip
   ```
 
 </details>
@@ -89,7 +90,7 @@ Claude Code and WorkBuddy have been tested with sample data only. Live-account c
 | **5h** / **Wk** / **Day** | Up to two windows per group, with five-hour and weekly quotas first. The menu bar lists every window and local reset time. |
 | **2h30m** / **6d22h** | Time until reset in hours and minutes or days and hours. A dash on the second row means the reset time is unknown. |
 | **↻** / **···** | Tap `↻` to refresh now; `···` means a check is running. |
-| **Hide** | Hide the strip and restore the current app’s Touch Bar. Tap the gauge icon → **Show Quota Bar** to reopen. |
+| **Hide** | Hide the strip and restore the current app’s Touch Bar. Tap the QuotaTouch icon → **Show Quota Bar** to reopen. |
 
 **Colors & refresh rhythm:**
 - Each window has its own alert color in both views (**≤ 25% orange**, **≤ 10% red**).
@@ -100,7 +101,7 @@ Claude Code and WorkBuddy have been tested with sample data only. Live-account c
 ## Troubleshooting
 
 - **Nothing shows up on the Touch Bar?**
-  Click the menu bar gauge icon → **Show Quota Bar**. Cross-app Touch Bar display relies on private macOS APIs that may change with OS updates; the menu bar view always works as a fallback. If only the menu works, please include your Mac model and macOS version when reporting an issue.
+  Click the menu bar QuotaTouch icon → **Show Quota Bar**. Cross-app Touch Bar display relies on private macOS APIs that may change with OS updates; the menu bar view always works as a fallback. If only the menu works, please include your Mac model and macOS version when reporting an issue.
 - **Seeing N/A or stuck on Stale?**
   Open the menu bar dropdown to see the last measurement time and error category (such as expired login, network failure, or a missing or outdated agy CLI). Once fixed, tap **↻**.
 - **Numbers don’t match your expected account?**
@@ -138,7 +139,7 @@ open dist/QuotaTouch.app
   bash scripts/package.sh
   ```
 
-- **GitHub Actions**: [.github/workflows/build.yml](.github/workflows/build.yml) runs on branch pushes, pull requests, `v*` tags (matching `Info.plist`, e.g. `v0.5.1`), and manual dispatch with no provider logins needed. Download the **Universal2** artifact from the run summary for the app ZIP, source ZIP, and checksums.
+- **GitHub Actions**: [.github/workflows/build.yml](.github/workflows/build.yml) runs on branch pushes, pull requests, `v*` tags (matching `Info.plist`, e.g. `v0.5.2`), and manual dispatch with no provider logins needed. Download the **Universal2** artifact from the run summary for the app ZIP, source ZIP, and checksums.
 
 </details>
 

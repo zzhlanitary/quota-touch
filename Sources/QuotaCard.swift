@@ -36,6 +36,7 @@ struct QuotaCard {
         let clock: String
         let countdown: String
         let tone: QuotaTone
+        var detailPercentage: String? = nil
     }
 
     let group: QuotaGroup
@@ -65,16 +66,19 @@ struct QuotaCard {
             return Column(period: period, percentage: window.percentage(in: language),
                           clock: window.countdown(in: language, compact: true, now: now),
                           countdown: window.countdown(in: language, now: now),
-                          tone: QuotaTone(window.remaining))
+                          tone: QuotaTone(window.remaining),
+                          detailPercentage: group.agent == .antigravity
+                              ? window.percentage(in: language, precise: true) : nil)
         }
     }
 
-    var accessibilityText: String {
+    func accessibilityText(detail: Bool = false) -> String {
         var parts = [group.name]
         if stale { parts.append(language.staleStatus) }
         if columns.isEmpty { parts.append(explanation) }
         for column in columns {
-            parts.append("\(column.period) \(language.remainingStatus) \(column.percentage), \(column.countdown)")
+            let amount = detail ? column.detailPercentage ?? column.percentage : column.percentage
+            parts.append("\(column.period) \(language.remainingStatus) \(amount), \(column.countdown)")
         }
         return parts.joined(separator: ", ")
     }

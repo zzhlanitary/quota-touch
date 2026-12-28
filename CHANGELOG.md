@@ -5,6 +5,15 @@
 Version 0.3.0 is the first public release. Earlier versions were local builds.  
 0.3.0 是首个公开发布的版本，此前的版本均为本地构建。
 
+## [0.5.2] — 2026-12-28
+
+- Antigravity uses only live CLI queries. A refresh during an active check queues one follow-up. QuotaTouch checks again around a reset without assuming the allowance has replenished.
+- Gemini and C/G details show tenths of a percent. The overview keeps whole percentages, and menu timestamps now include seconds.
+- Replaced the menu bar and Control Strip gauge symbol with a custom monochrome mini Touch Bar vector template icon.
+- AGY 只接受本次 CLI 读数。查询期间手动刷新会合并为一次后续查询。临近重置时按需补查，仍以实际返回的额度为准。
+- Gemini 和 C/G 展开详情及菜单显示一位小数，概览保留整数。菜单中的查询时间精确到秒。
+- 顶部菜单栏与 Touch Bar 控制条常驻图标升级为自定义单色矢量“迷你触控栏”模板图标。
+
 ## [0.5.1] — 2026-12-21
 
 - CodexBarCLI 0.87.0 reads Gemini and Claude/GPT quota through Google’s `agy usage --json`. Install agy 1.5.22 or later and sign in with the account you want to monitor. This replaces desktop service probing.

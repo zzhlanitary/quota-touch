@@ -32,10 +32,31 @@ struct ManagementTest {
         for agent in Agent.allCases { controller.setService(agent, enabled: true) }
         precondition(controller.tasks.count == 4 && controller.settings.available.count == 5)
         let initial = controller.tasks[.antigravity]!
+        precondition(controller.reload.isEnabled)
         controller.refresh()
-        precondition(controller.tasks[.antigravity] === initial)
+        controller.refresh()
+        precondition(controller.tasks[.antigravity] === initial && !controller.reload.isEnabled)
         finish(.codex, .success(sample(.codex)))
         finish(.antigravity, .success(sample(.antigravity)))
+        precondition(controller.tasks[.antigravity] != nil && controller.tasks[.antigravity] !== initial)
+        func gemini(_ remaining: Double, reset: Date?) -> QuotaSnapshot {
+            let window = QuotaWindow(baseName: "Gemini", windowMinutes: 300, fallbackIndex: 1,
+                                     isExtraFallback: false, remaining: remaining, reset: reset)
+            return QuotaSnapshot(provider: "antigravity", windows: [window], measuredAt: Date(),
+                                 receivedAt: Date(), source: "cli")
+        }
+        let deadline = Date().addingTimeInterval(20)
+        finish(.antigravity, .success(gemini(57.81, reset: deadline)))
+        precondition(controller.tasks[.antigravity] == nil)
+        let rollover = controller.retries[.antigravity]!
+        precondition(abs(rollover.fireDate.timeIntervalSince(deadline) - 2) < 0.2)
+        controller.menuNeedsUpdate(menu)
+        precondition(menu.items.contains { $0.title.contains("57.8%") })
+        controller.retryNetwork(rollover)
+        precondition(controller.tasks[.antigravity] != nil && controller.tasks[.codex] == nil)
+        finish(.antigravity, .success(gemini(100, reset: nil)))
+        precondition(controller.retries[.antigravity] == nil)
+        precondition(controller.strip.buttons[1].card?.columns.first?.percentage == "100%")
         finish(.claude, .failure(.providerFailed(.login)))
         finish(.workbuddy, .failure(.providerFailed(.network)), retry: true)
         precondition(manager.states[0].stringValue == "已连接")
@@ -100,6 +121,19 @@ struct ManagementTest {
         controller.complete(.antigravity, runner: previous, result: .success(sample(.antigravity)), retryOnFailure: false)
         precondition(previous.isCancelled && controller.snapshots[.antigravity] == nil)
         precondition(controller.tasks[.antigravity] != nil)
+        let expired = Date().addingTimeInterval(-5)
+        finish(.antigravity, .success(gemini(17, reset: expired)))
+        precondition(controller.stale(.antigravity))
+        controller.retryNetwork(controller.retries[.antigravity]!)
+        finish(.antigravity, .success(gemini(17, reset: expired)))
+        precondition(controller.retries[.antigravity] == nil, "Expired response caused repeated retries")
+        controller.refresh()
+        controller.refresh()
+        controller.activityChanged(Notification(name: NSWorkspace.willSleepNotification))
+        controller.activityChanged(Notification(name: NSWorkspace.didWakeNotification))
+        controller.afterWake()
+        finish(.antigravity, .success(sample(.antigravity)))
+        precondition(controller.tasks[.antigravity] == nil, "Manual refresh survived pause")
         for agent in Agent.allCases { controller.setService(agent, enabled: false) }
         precondition(controller.tasks.isEmpty && controller.retries.isEmpty && controller.pollTimer == nil)
         precondition(controller.snapshots.isEmpty && controller.settings.visible.isEmpty)

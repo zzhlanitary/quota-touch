@@ -131,7 +131,7 @@ final class QuotaButton: NSButton {
         self.mode = mode
         isEnabled = mode != .details
         setAccessibilityRole(mode == .details ? .staticText : .button)
-        setAccessibilityLabel(mode == .back ? "\(card.language.backLabel) · \(card.group.name)" : card.accessibilityText)
+        setAccessibilityLabel(mode == .back ? "\(card.language.backLabel) · \(card.group.name)" : card.accessibilityText(detail: mode == .details))
         needsDisplay = true
     }
 
@@ -209,7 +209,8 @@ final class QuotaButton: NSButton {
             let period = text(column.period, detail ? 10.5 : 10, .medium, opacity: detail ? 1 : 0.92)
             let first = NSMutableAttributedString(attributedString: period)
             if !column.period.isEmpty { first.append(text(detail ? "  " : " ", 10, .medium)) }
-            first.append(text(column.percentage, 12.5, detail ? .semibold : .bold))
+            let amount = detail ? column.detailPercentage ?? column.percentage : column.percentage
+            first.append(text(amount, 12.5, detail ? .semibold : .bold))
             center(first, in: rect, y: 8.5)
             let countdown = detail ? text(column.countdown, 11.5, .medium)
                                    : text(column.clock, 10.2, .regular, opacity: 0.86)

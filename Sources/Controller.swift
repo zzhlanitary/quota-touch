@@ -34,6 +34,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var failures = [Agent: ReadFailure]()
 
     var retries = [Agent: Timer]()
+    private var pendingAGYRefresh = false
     var settings: ServiceSettings
     let defaults: UserDefaults
     let manager = ServiceWindow()
@@ -50,18 +51,39 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         manager.onAssign = { [weak self] in self?.assign($0, to: $1) }
     }
 
+    // Monochrome template icon (mini Touch Bar capsule with dual quota pills)
+    // that adapts automatically to light/dark menu bars and the Control Strip.
+    static func makeStatusIcon() -> NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
+            let frame = NSBezierPath(roundedRect: NSRect(x: 1.25, y: 4.25, width: 15.5, height: 9.5),
+                                     xRadius: 3.2, yRadius: 3.2)
+            frame.lineWidth = 1.6
+            NSColor.black.setStroke()
+            frame.stroke()
+
+            let primary = NSBezierPath(roundedRect: NSRect(x: 3.4, y: 6.6, width: 6.2, height: 4.8),
+                                       xRadius: 1.4, yRadius: 1.4)
+            NSColor.black.setFill()
+            primary.fill()
+
+            let secondary = NSBezierPath(roundedRect: NSRect(x: 10.8, y: 6.6, width: 3.8, height: 4.8),
+                                         xRadius: 1.4, yRadius: 1.4)
+            NSColor.black.withAlphaComponent(0.45).setFill()
+            secondary.fill()
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "QuotaTouch"
+        return image
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         let menu = NSMenu()
         menu.delegate = self
         status.menu = menu
-        let symbol = NSImage(systemSymbolName: "gauge.with.dots.needle.67percent", accessibilityDescription: "QuotaTouch")
-        if let symbol {
-            status.button?.image = symbol
-            tray.view = NSButton(image: symbol, target: self, action: #selector(show))
-        } else {
-            status.button?.title = "QT"
-            tray.view = NSButton(title: "QT", target: self, action: #selector(show))
-        }
+        let symbol = Self.makeStatusIcon()
+        status.button?.image = symbol
+        tray.view = NSButton(image: symbol, target: self, action: #selector(show))
         status.button?.toolTip = lang.tooltip
         func item(_ name: String, _ button: NSButton, _ width: CGFloat, _ action: Selector) -> NSCustomTouchBarItem {
             let item = NSCustomTouchBarItem(identifier: .init(prefix + name))
@@ -116,6 +138,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func stopPolling() {
+        pendingAGYRefresh = false
         pollTimer?.invalidate()
         pollTimer = nil
         for timer in retries.values { timer.invalidate() }
@@ -166,6 +189,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if enabled {
             query([agent], authorizeWeb: agent == .workbuddy)
         } else {
+            if agent == .antigravity { pendingAGYRefresh = false }
             tasks.removeValue(forKey: agent)?.cancel()
             retries.removeValue(forKey: agent)?.invalidate()
             snapshots[agent] = nil
@@ -201,9 +225,9 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         query(settings.agents, retryOnFailure: true, scheduled: true)
     }
 
-    private func scheduleRetry(_ agent: Agent) {
+    private func scheduleRetry(_ agent: Agent, after seconds: TimeInterval = 12) {
         retries[agent]?.invalidate()
-        let timer = Timer(fireAt: Date().addingTimeInterval(12), interval: 0, target: self,
+        let timer = Timer(fireAt: Date().addingTimeInterval(seconds), interval: 0, target: self,
                           selector: #selector(retryNetwork(_:)), userInfo: nil, repeats: false)
         retries[agent] = timer
         RunLoop.main.add(timer, forMode: .common)
@@ -231,7 +255,15 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         strip.reset()
     }
 
-    @objc func refresh() { query(settings.agents) }
+    @objc func refresh() {
+        // A request already in progress may have sampled quota before the tap.
+        // Coalesce taps into one follow-up, without running two agy processes at once.
+        if tasks[.antigravity] != nil {
+            guard !pendingAGYRefresh else { return }
+            pendingAGYRefresh = true
+        }
+        query(settings.agents)
+    }
 
     @objc func poll() { query(settings.agents, scheduled: true) }
 
@@ -261,13 +293,32 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
                   retryOnFailure: Bool) {
         guard settings.enabled.contains(agent), tasks[agent] === runner else { return }
         tasks[agent] = nil
+        let followUp = agent == .antigravity && pendingAGYRefresh
+        if agent == .antigravity { pendingAGYRefresh = false }
         switch result {
         case .success(let snapshot):
+            let previousCheck = snapshots[agent]?.receivedAt ?? .distantPast
             snapshots[agent] = snapshot
             failures[agent] = nil
+            if agent == .antigravity {
+                // Recheck just after a reset if the next poll would be appreciably later.
+                // Never infer a full bucket or retry a past deadline in a loop.
+                if followUp { query([agent]); return }
+                let now = Date()
+                if let reset = snapshot.windows.compactMap(\.reset).min(),
+                   let nextPoll = pollTimer?.fireDate {
+                    if reset > now && nextPoll.timeIntervalSince(reset) > 10 {
+                        scheduleRetry(agent, after: reset.timeIntervalSince(now) + 2)
+                    } else if previousCheck < reset && reset <= now && nextPoll.timeIntervalSince(now) > 12 {
+                        // The request straddled a rollover, or the provider is still catching up.
+                        scheduleRetry(agent, after: 8)
+                    }
+                }
+            }
         case .failure(let reason):
             failures[agent] = reason
             if reason.needsLogin || !reason.retryAfterWake { snapshots[agent] = nil }
+            if followUp && reason.retryAfterWake { query([agent]); return }
             if retryOnFailure && reason.retryAfterWake { scheduleRetry(agent) }
         }
         render()
@@ -281,7 +332,8 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let currentLang = lang
         close.title = currentLang.hideButton
         reload.title = tasks.isEmpty ? "↻" : "···"
-        reload.isEnabled = tasks.isEmpty && !settings.enabled.isEmpty
+        reload.isEnabled = !settings.enabled.isEmpty &&
+            (tasks.isEmpty || (settings.enabled.contains(.antigravity) && !pendingAGYRefresh))
         let now = Date()
         strip.update(settings.visible.map { group in
             let agent = group.agent
@@ -320,16 +372,18 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         let formatter = DateFormatter()
         formatter.dateFormat = "MM/dd HH:mm"
+        let checked = DateFormatter()
+        checked.dateFormat = "MM/dd HH:mm:ss"
         add(currentLang.serviceManagement + "…", #selector(manage), ",")
         menu.addItem(.separator())
         for agent in settings.agents {
             let label = agent.name
             if let snapshot = snapshots[agent] {
-                let stamp = snapshot.measuredAt.map(formatter.string(from:)) ?? currentLang.timeUnknown
+                let stamp = snapshot.measuredAt.map(checked.string(from:)) ?? currentLang.timeUnknown
                 add("\(label)  ·  \(stale(agent) ? currentLang.staleStatus : currentLang.remainingStatus)  ·  \(stamp)")
                 for window in snapshot.windows {
                     let time = window.reset.map { currentLang.menuResetTime(formatter.string(from: $0)) } ?? currentLang.resetUnknown
-                    add("    \(window.label(in: currentLang))   \(window.percentage(in: currentLang))    \(time)")
+                    add("    \(window.label(in: currentLang))   \(window.percentage(in: currentLang, precise: agent == .antigravity))    \(time)")
                 }
             } else { add(label) }
             if let error = failures[agent] { add("    " + error.message(for: agent, in: currentLang)) }

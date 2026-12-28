@@ -178,6 +178,7 @@ private func decodeReading(_ agent: Agent, _ success: Bool, _ out: Data, _ err: 
     do {
         let snapshot = try parseQuota(out, provider: agent.rawValue)
         guard success else { return .failure(.unavailable(stderrHint)) }
+        if agy && snapshot.source != "cli" { return .failure(.providerFailed(.agyOffline)) }
         // A new or unrelated pool must not mark both Antigravity cards connected.
         let windows = agy ? QuotaGroup.gemini.windows(in: snapshot) + QuotaGroup.claudeGPT.windows(in: snapshot)
                           : snapshot.windows

@@ -65,16 +65,20 @@ struct RuntimeTests {
         precondition(missing.message == old.message && !old.needsLogin && old.message.contains("1.5.22"))
         let signedOut = try agyOffline("Antigravity CLI is signed out. Run agy in a terminal to sign in.")
         precondition(signedOut.needsLogin && signedOut.message(for: .antigravity, in: .zh).contains("agy login"))
-        let unrelated = #"echo '{"provider":"antigravity","usage":{"primary":{"usedPercent":0}}}'"#
+        let unrelated = #"echo '{"provider":"antigravity","source":"cli","usage":{"primary":{"usedPercent":0}}}'"#
         guard case .failure(.invalid) = try run(unrelated, agent: .antigravity) else {
             fatalError("Unrecognized windows must not connect Antigravity")
         }
         let live = """
-        [ "$*" = "usage --provider antigravity --source auto --format json --no-credits" ] || exit 2
+        [ "$*" = "usage --provider antigravity --source cli --format json --no-credits" ] || exit 2
         echo '{"provider":"antigravity","source":"cli","rateWindowLabels":{"secondary":"Claude and GPT"},"usage":{"secondary":{"windowMinutes":10080,"usedPercent":100},"extraRateWindows":[{"id":"antigravity-offline-conversations","window":{"usedPercent":0}}]}}'
         """
         let partial = try run(live, agent: .antigravity).get()
         precondition(partial.source == "cli" && partial.windows.count == 1 && partial.windows[0].remaining == 0)
+        let passive = live.replacingOccurrences(of: #""source":"cli""#, with: #""source":"statusline""#)
+        guard case .failure(.providerFailed(.agyOffline)) = try run(passive, agent: .antigravity) else {
+            fatalError("A saved status line must never pass as a live refresh")
+        }
         // v0.87 can use a different primary cadence for each family.
         let mixed = """
         echo '{"provider":"antigravity","source":"cli","rateWindowLabels":{"primary":"Gemini Models","secondary":"Claude and GPT"},

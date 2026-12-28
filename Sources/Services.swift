@@ -15,7 +15,8 @@ enum Agent: String, CaseIterable, Codable, Sendable {
     var source: String {
         switch self {
         case .codex, .claude: return "oauth"
-        case .antigravity: return "auto"
+        // Auto can fall back to an old CLI status-line snapshot. Always run agy usage.
+        case .antigravity: return "cli"
         case .workbuddy: return "web"
         }
     }

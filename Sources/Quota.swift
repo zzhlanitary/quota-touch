@@ -101,9 +101,14 @@ struct QuotaWindow: Sendable {
 
     var label: String { label(in: .zh) }
 
-    func percentage(in lang: AppLanguage) -> String {
+    func percentage(in lang: AppLanguage, precise: Bool = false) -> String {
         if let credits { return credits.display(lang) }
         guard let value = remaining else { return lang.unknownWord }
+        if precise {
+            if value > 0 && value < 0.1 { return "<0.1%" }
+            if value > 99.9 && value < 100 { return ">99.9%" }
+            return String(format: "%.1f%%", value)
+        }
         if value > 0 && value < 1 { return "<1%" }
         if value > 99 && value < 100 { return ">99%" }
         return "\(Int(value.rounded()))%"
